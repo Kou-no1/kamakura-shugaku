@@ -2,7 +2,7 @@ from pathlib import Path
 import json,shutil,urllib.parse
 root=Path(__file__).resolve().parents[1]
 lesson=json.loads((root/'src/lesson.json').read_text())
-css='\n'.join((root/'src'/name).read_text() for name in ['style.css','learning.css','quiz.css'])
+css='\n'.join((root/'src'/name).read_text() for name in ['style.css','learning.css','quiz.css','share.css'])
 template=(root/'src/xlsx-template.json').read_text().replace('<','\\u003c')
 readings=(root/'src/ruby-dictionary.json').read_text().replace('<','\\u003c')
 quiz_bank=json.dumps(
@@ -14,7 +14,7 @@ quiz_module='const QUIZ_BANK = '+quiz_bank+';\n'+(root/'src/quiz.js').read_text(
 app=app.replace('// @QUIZ@', quiz_module)
 for marker, filename in [('// @LEARNING@', 'learning.js'), ('// @EXTRAS@', 'extras.js')]:
     app=app.replace(marker, (root/'src'/filename).read_text())
-js=(root/'src/core.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
+js=(root/'src/core.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app+'\n;'+(root/'src/share.js').read_text()
 data=json.dumps(lesson,ensure_ascii=False).replace('<','\\u003c')
 icon='data:image/svg+xml,'+urllib.parse.quote((root/'icon/favicon.svg').read_text(),safe='')
 head=f'''<!doctype html>
