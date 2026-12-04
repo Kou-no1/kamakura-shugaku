@@ -22,6 +22,8 @@ head=f'''<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#285344"><meta name="description" content="歴史と自然を学び、地図を探検して班の予定を考える修学旅行サイト。">
 <meta name="apple-mobile-web-app-title" content="鎌倉たびクエスト">
+<link rel="stylesheet" href="https://manabitane.jp/portal/share.css">
+<script defer src="https://manabitane.jp/portal/share.js"></script>
 <title>鎌倉たびクエスト｜旅のじゅんびを、冒険に。</title>
 <link rel="icon" href="{icon}" id="embedded-favicon">
 <link rel="shortcut icon" href="./icon/favicon.ico" data-external-icon>
