@@ -2,7 +2,7 @@ from pathlib import Path
 import json,shutil,urllib.parse
 root=Path(__file__).resolve().parents[1]
 lesson=json.loads((root/'src/lesson.json').read_text())
-css='\n'.join((root/'src'/name).read_text() for name in ['style.css','learning.css','quiz.css'])
+css='\n'.join((root/'src'/name).read_text() for name in ['style.css','learning.css','quiz.css','share.css'])
 template=(root/'src/xlsx-template.json').read_text().replace('<','\\u003c')
 readings=(root/'src/ruby-dictionary.json').read_text().replace('<','\\u003c')
 quiz_bank=json.dumps(
@@ -14,7 +14,7 @@ quiz_module='const QUIZ_BANK = '+quiz_bank+';\n'+(root/'src/quiz.js').read_text(
 app=app.replace('// @QUIZ@', quiz_module)
 for marker, filename in [('// @LEARNING@', 'learning.js'), ('// @EXTRAS@', 'extras.js')]:
     app=app.replace(marker, (root/'src'/filename).read_text())
-js=(root/'src/core.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
+js=(root/'src/core.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app+'\n;'+(root/'src/share.js').read_text()
 data=json.dumps(lesson,ensure_ascii=False).replace('<','\\u003c')
 icon='data:image/svg+xml,'+urllib.parse.quote((root/'icon/favicon.svg').read_text(),safe='')
 head=f'''<!doctype html>
@@ -22,8 +22,6 @@ head=f'''<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#285344"><meta name="description" content="歴史と自然を学び、地図を探検して班の予定を考える修学旅行サイト。">
 <meta name="apple-mobile-web-app-title" content="鎌倉たびクエスト">
-<link rel="stylesheet" href="https://manabitane.jp/portal/share.css">
-<script defer src="https://manabitane.jp/portal/share.js"></script>
 <title>鎌倉たびクエスト｜旅のじゅんびを、冒険に。</title>
 <link rel="icon" href="{icon}" id="embedded-favicon">
 <link rel="shortcut icon" href="./icon/favicon.ico" data-external-icon>
