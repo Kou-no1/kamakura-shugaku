@@ -31,7 +31,7 @@ head=f'''<!doctype html>
 <link rel="apple-touch-icon" sizes="180x180" href="./icon/apple-touch-icon.png" data-external-icon>
 <link rel="manifest" href="./site.webmanifest" data-external-icon>
 <style>'''
-html=head+css+'''</style></head><body><div id="app"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div><noscript>このサイトをつかうには JavaScript をゆうこうにしてください。</noscript><script id="lesson-data" type="application/json">'''+data+'''</script><script>'''+js+'''</script></body></html>'''
+html=head+css+'''</style><style>.manabitane-home-link{display:inline-flex;align-items:center;min-height:44px;padding:0 .75em;background:#fffdf8;color:#253447;font:600 14px/1.5 system-ui,sans-serif;text-decoration:underline}.manabitane-home-link:focus-visible{outline:3px solid #974413;outline-offset:-3px}@media print{.manabitane-home-link{display:none!important}}</style></head><body><a href="https://manabitane.jp/" referrerpolicy="no-referrer" class="manabitane-home-link">まなびたね公式トップ</a><div id="app"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div><noscript>このサイトをつかうには JavaScript をゆうこうにしてください。</noscript><script id="lesson-data" type="application/json">'''+data+'''</script><script>'''+js+'''</script></body></html>'''
 (root/'dist').mkdir(exist_ok=True)
 (root/'dist/index.html').write_text(html)
 (root/'index.html').write_text(html)
