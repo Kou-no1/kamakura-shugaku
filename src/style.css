@@ -30,3 +30,58 @@
   .map-heading-start { gap: 8px; }
   .map-heading .map-quiz-entry { padding: 5px 9px; font-size: 12px; }
 }
+
+
+/* Rebuild 2026-12: fieldwork notebook and accessible navigation */
+.topbar .navigation{margin-left:8px;gap:4px;min-width:0}
+.topbar .nav-btn{padding-inline:10px;min-height:44px;color:#526257;white-space:nowrap}
+.topbar .nav-btn.active{color:var(--green);background:#eaf0e4;border-radius:9px 9px 0 0}
+.fieldbook{max-width:1180px;margin-inline:auto}
+.field-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field-actions .btn{min-height:44px;white-space:normal}
+.field-status{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;background:#eef2ea;border:1px solid #d4ded0;border-radius:15px;margin:16px 0}
+.field-status p{margin:4px 0 0;color:#43594d}
+.field-safety{padding:12px 15px;border-left:4px solid #976137;background:#fbf4e8;color:#563d29;border-radius:8px}
+.field-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+.field-stage{min-width:0;border:1px solid #d7ddd4;border-radius:16px;background:white;padding:18px;box-shadow:0 5px 18px #233b3010}
+.field-stage-head{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #e0e4dc}
+.field-stage-head h3,.field-stage-head p{margin:0}
+.field-stage-head h3{font-size:19px}
+.field-stage-head p{color:#47594c}
+.field-num{display:grid;place-items:center;border-radius:12px;width:44px;height:44px;flex:0 0 44px;background:#dce9e2;color:#214a39;font-weight:800;font-size:18px}
+.field-during .field-num{background:#f6e6cf;color:#65431e}
+.field-after .field-num{background:#e6e4f0;color:#4e436d}
+.field-entry{margin-top:18px}
+.field-entry label{font-weight:800;display:block;font-size:15px}
+.field-entry p{font-size:13px;color:#43564b;margin:5px 0 8px}
+.field-entry textarea{width:100%;min-height:104px;padding:10px 12px;border:1px solid #98ab9f;border-radius:10px;color:var(--ink);font-size:16px;resize:vertical;background:#fff}
+.field-hint{display:block;color:#526257;font-size:11px;margin-top:3px}
+.field-guide p{line-height:1.9}
+.teacher-guide-entry{margin-bottom:12px}
+.recovery-panel{margin:8px 0 16px;padding:16px;border:2px solid #9f6b3a;border-radius:12px;background:#fff8ea;color:#563d29}
+.recovery-panel p{margin:5px 0 12px}
+@media(max-width:1120px){
+ .topbar{height:auto;min-height:84px;flex-wrap:wrap;padding:12px 0 0;gap:6px 12px}
+ .topbar .navigation{order:3;width:100%;height:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 0 0;gap:4px}
+ .topbar .nav-btn{justify-content:center;padding:8px 3px;gap:4px;white-space:normal;text-align:center;min-width:0}
+ .topbar .nav-btn.active:after{left:8px;right:8px}
+ .top-tools{margin-left:auto}
+}
+@media(max-width:800px){.field-stages{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .topbar .nav-btn{flex-direction:column;min-height:54px;font-size:10px;line-height:1.35}
+ .field-stage{padding:14px}
+ .field-status{padding:12px}
+ .fieldbook .section-heading{flex-wrap:wrap}
+ .fieldbook .field-actions .btn{flex:1 1 auto}
+}
+@media print{
+ .fieldbook .field-stages{display:block;margin:0}
+ .fieldbook .field-stage{box-shadow:none;border:0;border-radius:0;padding:12px 0}
+ .fieldbook .field-stage+.field-stage{break-before:page}
+ .fieldbook .field-entry{break-inside:avoid;margin-top:14px}
+ .fieldbook .field-answer{min-height:29mm;border:1px solid #777;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;margin-top:5px}
+ .fieldbook .field-num{background:white;color:black;border:1px solid #555}
+ .fieldbook .field-safety{color:black;background:white;border-left-color:#666;font-size:10pt}
+ .fieldbook .field-print-name{margin:10px 0}
+}

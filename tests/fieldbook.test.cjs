@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+require('../src/core.js');
+const F=globalThis.KQFieldbook;
+test('旧版の記録に探究手帳がなくても読み込める',()=>assert.equal(F.valid(undefined),true));
+test('3段階8項目のIDが重複しない',()=>{assert.equal(F.stages.length,3);assert.equal(F.fields.length,8);assert.equal(new Set(F.fields.map(f=>f.id)).size,8);});
+test('空白は記録済みに数えない',()=>assert.deepEqual(F.progress({question:'　 ',prediction:'石像を観察する'}),{done:1,total:8}));
+test('文字数と既知IDを検証する',()=>{assert.equal(F.valid({question:'あ'.repeat(2000)}),true);assert.equal(F.valid({question:'あ'.repeat(2001)}),false);assert.equal(F.valid({unknown:'a'}),false);assert.equal(F.valid({question:7}),false);});
+test('不正な型を拒否し、進捗で例外を出さない',()=>{assert.equal(F.valid(null),false);assert.equal(F.valid([]),false);assert.deepEqual(F.progress(null),{done:0,total:8});});
+test('記録のJSON往復で日本語と改行を保持する',()=>{const a={question:'石像の\n形を調べる',conclusion:'わかったこと'};const copy=JSON.parse(JSON.stringify(a));assert.equal(F.valid(copy),true);assert.deepEqual(copy,a);assert.deepEqual(F.progress(copy),{done:2,total:8});});

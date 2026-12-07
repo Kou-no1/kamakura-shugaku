@@ -33,3 +33,36 @@
   function chapterProgress(lesson,state,pid){const chapters=lesson.places.find(p=>p.id===pid)?.chapters||[],total=chapters.length,done=chapters.filter(c=>state.learning?.[pid]?.[c.id]?.done===true).length;return {done,total,percent:total?Math.floor(done/total*100):100,complete:done===total};}
   root.KQ={chapterProgress,bounds,merc,project,distance,shortestPath,validateLesson,timeMinutes,formatTime,reviewLeg};
 })(globalThis);
+
+
+/* Fieldwork notebook: optional additions to the existing journal/1 schema. */
+(function(root){
+  'use strict';
+  const stages=[
+    {id:'before',number:'01',title:'旅の前',subtitle:'問いをつくる',fields:[
+      {id:'question',label:'調べたいこと',prompt:'どんなことを、自分の目でたしかめたい？'},
+      {id:'prediction',label:'はじめの予想',prompt:'今はどんなことを予想している？ そう思ったわけは？'},
+      {id:'preparation',label:'調べる方法',prompt:'どこで、何を見たり聞いたりするとよさそう？'}]},
+    {id:'during',number:'02',title:'旅の中',subtitle:'見て、聞いて、発見する',fields:[
+      {id:'observation',label:'見つけたこと',prompt:'実際に見たものや聞いたことを、場所といっしょに書こう。'},
+      {id:'evidence',label:'考えの根拠',prompt:'何を見たり聞いたりしたことから、そう考えたのかな？'},
+      {id:'surprise',label:'予想とちがったこと',prompt:'はじめの予想とちがったことはあった？'}]},
+    {id:'after',number:'03',title:'旅の後',subtitle:'学びを伝える',fields:[
+      {id:'conclusion',label:'わかったこと',prompt:'問いに対して、どんなことがわかった？'},
+      {id:'nextQuestion',label:'次に調べたいこと',prompt:'新しく生まれた問いや、みんなに伝えたいことは？'}]}
+  ];
+  const fields=stages.flatMap(s=>s.fields);
+  const ids=new Set(fields.map(f=>f.id));
+  const limit=2000;
+  function valid(value){
+    return value===undefined||(
+      value!==null&&typeof value==='object'&&!Array.isArray(value)&&
+      Object.entries(value).every(([key,entry])=>ids.has(key)&&typeof entry==='string'&&entry.length<=limit)
+    );
+  }
+  function progress(value){
+    const safe=valid(value)?value||{}:{};
+    return {done:fields.filter(f=>typeof safe[f.id]==='string'&&safe[f.id].trim()!=='').length,total:fields.length};
+  }
+  root.KQFieldbook={stages,fields,limit,valid,progress};
+})(globalThis);
