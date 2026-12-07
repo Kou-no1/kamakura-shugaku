@@ -1,0 +1,24 @@
+name: Verify learning app
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['rebuild/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build standalone HTML
+        run: python3 scripts/build.py
+      - name: Check generated HTML matches committed distribution
+        run: git diff --exit-code -- index.html
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs
+      - name: Confirm teacher package is generated from the same source
+        run: |
+          node -e "require('./src/history.js'); require('./src/teacher.js'); const fs=require('node:fs'); require('node:assert/strict').equal(KQTeacher.packHTML(),fs.readFileSync('docs/teacher-pack-draft.html','utf8'));"
