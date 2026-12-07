@@ -1,0 +1,27 @@
+# 鎌倉たびクエスト 素材台帳・制作待ち
+標準23地点について、実際の観察に使える現地写真を優先する。下記は制作・許諾確認用の台帳であり、取得済み／利用許諾済みではない。既存の公式資料URLは調査の入口で、画像転載の許諾ではない。歴史復元は事実の写真と分け、生成時に復元イメージと明示する。公開・印刷用の原本と軽量派生を分離する。
+|assetId|placeId|必要な構図|参考資料（既存教材）|素材状態|権利|実寸・原本|
+|---|---|---|---|---|---|---|
+|kq-hachiman-01|hachiman|池、橋、参道、建物の並びを地図や境内の案内図と比べよう。|https://www.hachimangu.or.jp/matsuri/|未取得|未確認|未登録|
+|kq-komachi-01|komachi|道を使う人の目的や、お店の前での歩き方の工夫を考えよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-kamakura-01|kamakura|駅の案内図で、路線名、改札、乗り場、行き先を見分けよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-kencho-01|kencho|門、参道、建物の並び、周りの山に注目しよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-kita-01|kita|駅と周辺のお寺を地図で探し、山側の道を調べよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-meigetsu-01|meigetsu|季節が変わった庭の写真を資料で比べ、変わるものと変わらないものを見つけよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-hokoku-01|hokoku|駅や鶴岡八幡宮との位置関係から、地図で行き方を考えよう。|https://www.kanagawa-kankou.or.jp/courses/14|未取得|未確認|未登録|
+|kq-yuiga-01|yuiga|海岸と山の位置を地図で見比べ、土地の形を言葉にしよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-daibutsu-01|daibutsu|公式資料で像の高さや材料を調べ、人の身長と比べよう。|https://www.kotoku-in.jp/about.html|未取得|未確認|未登録|
+|kq-hasedera-01|hasedera|案内図や写真をもとに、建物、坂、海の位置を比べよう。|https://www.hasedera.jp/about/|未取得|未確認|未登録|
+|kq-hase-01|hase|見学先から駅に戻る時刻、切符を買う時間、発車時刻を区別しよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-gokuraku-01|gokuraku|地図で線路と生活道路を探し、地域の人の移動を考えよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-inamura-01|inamura|海岸と線路の向き、山との位置関係を地図で比べよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-shichiri-01|shichiri|海岸線の形と江の島の位置を地図で確かめよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-kokomae-01|kokomae|写真を撮ることより、人の通行と安全を優先する行動を考えよう。|https://education.trip-kamakura.com/|未取得|未確認|未登録|
+|kq-koshigoe-01|koshigoe|道路と線路が近い区間を地図で探し、安全のためのルールを考えよう。|https://www.enoden.co.jp/|未取得|未確認|未登録|
+|kq-enoshima-01|enoshima|名前が似ている三つの駅を案内図で区別し、集合場所を確かめよう。|https://www.enosui.com/access.php|未取得|未確認|未登録|
+|kq-enosui-01|enosui|公式の展示案内を読み、生き物のすみかを岩場や沖などの環境と結び付けよう。|https://www.enosui.com/exhibition_sagami.php|未取得|未確認|未登録|
+|kq-island-01|island|島、橋、海岸を地図で探し、往復の計画に必要なことを考えよう。|https://www.fujisawa-kanko.jp/|未取得|未確認|未登録|
+|kq-zeniarai-01|zeniarai|由来として伝わる話と、現在の見学で確かめられることを分けよう。|https://www.trip-kamakura.com/facility/detail.php?id=48|未取得|未確認|未登録|
+|kq-genjiyama-01|genjiyama|地図で山の上と駅の周りを比べ、道のつながりを調べよう。|https://www.city.kamakura.kanagawa.jp/koen/p_genjiyama.html|未取得|未確認|未登録|
+|kq-kewaizaka-01|kewaizaka|昔の道の幅や坂と、今の道路を写真や資料で比べよう。|https://www.trip-kamakura.com/facility/detail.php?id=168|未取得|未確認|未登録|
+|kq-daibutsu-pass-01|daibutsu-pass|古道の形と荷物を運ぶ人の移動を、資料から想像しよう。|https://www.trip-kamakura.com/facility/detail.php?id=176|未取得|未確認|未登録|
