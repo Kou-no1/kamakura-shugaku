@@ -14,7 +14,7 @@ quiz_module='const QUIZ_BANK = '+quiz_bank+';\n'+(root/'src/quiz.js').read_text(
 app=app.replace('// @QUIZ@', quiz_module)
 for marker, filename in [('// @LEARNING@', 'learning.js'), ('// @EXTRAS@', 'extras.js')]:
     app=app.replace(marker, (root/'src'/filename).read_text())
-js=(root/'src/core.js').read_text()+'\n'+(root/'src/inquiry.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
+js=(root/'src/core.js').read_text()+'\n'+(root/'src/inquiry.js').read_text()+'\n'+(root/'src/history.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
 data=json.dumps(lesson,ensure_ascii=False).replace('<','\\u003c')
 icon='data:image/svg+xml,'+urllib.parse.quote((root/'icon/favicon.svg').read_text(),safe='')
 head=f'''<!doctype html>

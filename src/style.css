@@ -139,3 +139,42 @@
 @media(max-width:900px){.inquiry-grid,.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.discover-choice,.inquiry-grid,.compare-grid{grid-template-columns:minmax(0,1fr)}.discover-choice{gap:8px}.discover-mode{min-height:64px;padding:10px}.discover-mode.selected{padding:9px}.inquiry-hero{padding:14px}.inquiry-note{padding:12px}.compare-media{height:66px}.compare-media:has(img){height:150px}}
 @media print{.inquiry-journal .journal-entry{break-inside:avoid}}
+
+/* History guide — data-driven scale and responsive comparison cards. */
+.discover-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+.history-page{max-width:1120px;margin-inline:auto;color:#24392e}
+.history-hero{padding:24px;background:#f7efe1;border:1px solid #e1d2b9;border-left:5px solid #825534;border-radius:16px}
+.history-hero h3{font-size:clamp(21px,3.4vw,30px);margin:4px 0 8px;color:#583822}
+.history-hero p{margin:0 0 15px;font-size:15px;line-height:1.85}
+.history-options{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.history-options .btn{min-height:44px;white-space:normal}
+.history-section{margin:28px 0;scroll-margin-top:12px}
+.history-section h3,.history-game h3{font-size:22px;margin:0 0 8px}
+.history-note{border:1px solid #d8d4c8;border-radius:9px;background:#fbfaf6;padding:12px 15px;color:#4c493f}
+.history-timeline{padding:0;list-style:none;margin:20px 0;display:grid;gap:12px}
+.history-event{display:grid;grid-template-columns:112px minmax(0,1fr);gap:15px}
+.history-year{border-right:3px solid #c4aa8a;padding:12px 15px 10px 0;text-align:right;color:#714b2f;font-weight:700}
+.history-year b{display:block;font-size:clamp(22px,4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.history-event article,.history-comparison{background:#fff;border:1px solid #d9ded5;border-radius:13px;padding:17px;min-width:0}
+.history-event h4,.history-comparison h4{font-size:18px;margin:3px 0 8px}
+.history-event p,.history-comparison p{margin:5px 0 11px;line-height:1.8}
+.history-sources{font-size:11px;margin:9px 0;overflow-wrap:anywhere}
+.history-sources a{color:#285344;text-decoration:underline;text-underline-offset:2px}
+.history-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.history-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
+.history-pair>div{padding:13px;background:#f7efe1;border-radius:9px;min-width:0}
+.history-pair>div+div{background:#eaf2ed}.history-pair p{font-size:13px;margin:6px 0 0}
+.history-question{border-left:3px solid #825534;padding-left:10px;font-weight:700;color:#523b2a}
+.history-scale{background:#f4f6f0;border-radius:9px;padding:12px;margin:12px 0}
+.history-scale h4{font-size:15px}.height-bars{display:grid;gap:12px;margin:13px 0}
+.height-row>div:first-child{display:flex;justify-content:space-between;gap:6px}
+.height-row b{font-size:12px}.height-track{height:18px;background:#fff;border:1px solid #bcc9bf;border-radius:4px;overflow:hidden}
+.height-fill{display:block;height:100%;background:#486c59}.height-fill.person{background:#976137}
+.history-game{margin:25px 0;padding:19px;border:1px solid #c6d3c8;border-radius:14px;background:#f3f6ef}
+.history-picks{display:grid;gap:7px;margin:12px 0}
+.history-pick{display:flex;gap:10px;padding:9px 11px;border:1px solid #d1d9ce;border-radius:8px;background:#fff}
+.history-pick b{min-width:25px;color:#285344}
+.history-feedback:not(:empty){padding:10px 12px;background:#fff;border-left:4px solid #486c59;border-radius:5px}
+@media(max-width:800px){.history-comparisons{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.discover-choice{grid-template-columns:minmax(0,1fr)}.history-hero{padding:14px}.history-event{grid-template-columns:66px minmax(0,1fr);gap:9px}.history-year{padding:10px 7px 0 0}.history-event article,.history-comparison{padding:12px}.history-pair{grid-template-columns:minmax(0,1fr)}.history-game{padding:12px}.history-options .btn{flex:1 1 45%}}
+@media print{.history-event,.history-comparison{break-inside:avoid}.history-comparisons{display:block}.history-comparison{margin-bottom:12px}.history-hero,.history-pair>div,.history-scale{background:white;color:black}}

@@ -25,3 +25,12 @@
 |kq-genjiyama-01|genjiyama|地図で山の上と駅の周りを比べ、道のつながりを調べよう。|https://www.city.kamakura.kanagawa.jp/koen/p_genjiyama.html|未取得|未確認|未登録|
 |kq-kewaizaka-01|kewaizaka|昔の道の幅や坂と、今の道路を写真や資料で比べよう。|https://www.trip-kamakura.com/facility/detail.php?id=168|未取得|未確認|未登録|
 |kq-daibutsu-pass-01|daibutsu-pass|古道の形と荷物を運ぶ人の移動を、資料から想像しよう。|https://www.trip-kamakura.com/facility/detail.php?id=176|未取得|未確認|未登録|
+
+## 第3弾：復元・観察素材の制作指示（未制作）
+|assetId|対応|考証上の注意|
+|---|---|---|
+|kq-his-shrine-01|shrine / 1180・1191|山中腹と麓の配置。現社殿を1180年に持ち込まない。|
+|kq-his-buddha-01|buddha / 1252|金箔の像と大仏殿。堂宇の詳細は不明で推定と明示。|
+|kq-his-temple-01|temple / 1253|禅寺の配置と中国文化。現存建物と創建時を混同しない。|
+|kq-his-pass-01|pass|古道の構造。特定地点の実景写真として扱わない。|
+独自のGPT Images等で制作する予定。全素材は未制作、専門確認・原本・実寸・権利の確認待ち。出典は src/history.js。原本から軽量派生を作る。実効300ppiは原本寸法と配置で確認し、未検証の高精細表記はしない。

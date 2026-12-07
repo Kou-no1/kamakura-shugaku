@@ -16,7 +16,7 @@ function validJournal(s){if(!s||!KQFieldbook.valid(s.fieldbook)||!KQInquiry.vali
 function place(id){return lesson.places.find(p=>p.id===id);}
 setState();normaliseExtras();normaliseLearning();
 let tab='explore',mapMode='illustrated',zoom=window.innerWidth<560?2.8:1,center=window.innerWidth<560?project(place(state.position).lat,place(state.position).lng):{x:600,y:365},busy=false,currentRoute=null,filter='all',query='',lastFocus=null,tileFailed=false;
-let discoverMode='places',activeMission=null;
+let discoverMode='places',activeMission=null,historyOrder=[],historyChecked=false,historyHint=false;
 const cat={history:'歴史・文化',nature:'自然',town:'まち・暮らし',station:'駅・交通'};
 const paths={map:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Z"/><path d="M9 3v16M15 5v16"/>',book:'<path d="M12 5C8 2 4 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-2-10 1Z"/><path d="M12 5v16"/>',flag:'<path d="M5 22V3m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="3" fill="currentColor" stroke="none"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3v.1"/>',pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/>',train:'<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M9 3v7m6-7v7M8 18l-2 3m10-3 2 3M8 14h1m6 0h1"/>',walk:'<circle cx="14" cy="4" r="2"/><path d="m12 8-3 5-4 1m7-6 3 4 4 1m-7-1-1 6-4 4m5-9 4 5v5"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',close:'<path d="m5 5 14 14M19 5 5 19"/>',plus:'<path d="M12 4v16M4 12h16"/>',minus:'<path d="M4 12h16"/>',target:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',check:'<path d="m5 12 4 4L20 5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',leaf:'<path d="M20 3C8 1 2 8 5 16c8 4 16-2 15-13ZM3 21l12-12"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',edit:'<path d="m15 4 5 5M4 16 17 3l4 4L8 20l-5 1 1-5Z"/>',print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6Z"/>',torii:'<path d="M2 4q10 3 20 0M4 10h16M7 5v17M17 5v17M12 6v4"/>',star:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z"/>'};
 const icon=n=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${paths[n]||paths.pin}</svg>`;
@@ -78,8 +78,9 @@ function discoverHTML(){
  <div class="discover-choice no-print" aria-label="学び方を選ぶ">
  <button type="button" class="discover-mode ${discoverMode==='places'?'selected':''}" data-action="discoverMode" data-mode="places" aria-pressed="${discoverMode==='places'}"><span class="mode-index">01</span><span><b>場所から探す</b><small>見学場所を選んで調べる</small></span></button>
  ${missions.length?`<button type="button" class="discover-mode ${discoverMode==='missions'?'selected':''}" data-action="discoverMode" data-mode="missions" aria-pressed="${discoverMode==='missions'}"><span class="mode-index">02</span><span><b>テーマで探究</b><small>${missions.length}つのテーマから考える</small></span></button>`:''}
+ <button type="button" class="discover-mode ${discoverMode==='history'?'selected':''}" data-action="discoverMode" data-mode="history" aria-pressed="${discoverMode==='history'}"><span class="mode-index">03</span><span><b>鎌倉タイムトラベル</b><small>昔と今を比べて学ぶ</small></span></button>
  </div>
- ${discoverMode==='missions'&&missions.length?selected?inquiryDetail(selected):inquiryCards(missions):`<div class="search-row"><input id="spot-search" type="text" placeholder="場所・気になる言葉でさがす" aria-label="場所を検索" value="${esc(query)}">${[['all','すべて'],...Object.entries(cat)].map(([v,label])=>`<button class="filter-btn ${filter===v?'active':''}" aria-pressed="${filter===v}" data-action="filter" data-value="${v}">${label}</button>`).join('')}</div><p id="spot-count" class="discover-count" role="status">${spots.length}か所</p><div id="spot-grid" class="spot-grid">${spotCards(spots)}</div>`}
+ ${discoverMode==='history'?historyHTML():discoverMode==='missions'&&missions.length?selected?inquiryDetail(selected):inquiryCards(missions):`<div class="search-row"><input id="spot-search" type="text" placeholder="場所・気になる言葉でさがす" aria-label="場所を検索" value="${esc(query)}">${[['all','すべて'],...Object.entries(cat)].map(([v,label])=>`<button class="filter-btn ${filter===v?'active':''}" aria-pressed="${filter===v}" data-action="filter" data-value="${v}">${label}</button>`).join('')}</div><p id="spot-count" class="discover-count" role="status">${spots.length}か所</p><div id="spot-grid" class="spot-grid">${spotCards(spots)}</div>`}
  </main>`;
 }
 function spotCards(spots){
@@ -103,6 +104,40 @@ function inquiryDetail(m){
  <p class="helper">記録はこの端末と旅の記録JSONに保存されます。個人情報は書かないでね。</p></div>
  <div class="field-actions no-print">${button('journalExport','記録を書き出す','small')}${button('tab','班の予定表へ','small','data-tab="schedule"')}</div></div>`;
 }
+function historySources(ids){
+ return '<div class="history-sources">'+ids.map(id=>{const s=KQHistory.sources[id];return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title)+'</a>';}).join(' · ')+'</div>';
+}
+function historyPlaces(ids){
+ return ids.filter(id=>place(id)).map(id=>button('spot',esc(place(id).name)+'を調べる','small','data-id="'+id+'"')).join('');
+}
+function historyHeight(){
+ return `<section class="history-scale"><h4>大仏の大きさを比べよう</h4><p>像の高さは約11.3m（台座を含まない）。身長1.4mの人を例にして同じ縮尺で比べています。</p><div class="height-bars" role="img" aria-label="大仏約11.3メートル、人の身長の例1.4メートル。同じ縮尺の比較。">${KQHistory.heightRows().map(row=>`<div class="height-row"><div><b>${row.id==='buddha'?'大仏の像':'人の身長の例'}</b><span>${row.metres} m</span></div><div class="height-track"><span class="height-fill ${row.id}" style="width:${row.percent}%"></span></div></div>`).join('')}</div><p class="helper">長さを比べるための模式図。外見を再現した絵ではありません。</p></section>`;
+}
+function historyChallenge(){
+ const get=id=>KQHistory.events.find(e=>e.id===id),result=historyChecked?KQHistory.checkOrder(historyOrder):'';
+ return `<section class="history-game no-print"><div class="eyebrow">TIME CHALLENGE</div><h3>時代の順番チャレンジ</h3><p>古い出来事から順番にタップしよう。いつでもやり直せるよ。</p><div class="history-picks">${historyOrder.length?historyOrder.map((id,i)=>`<div class="history-pick"><b>${i+1}</b><span>${esc(get(id).title)}</span></div>`).join(''):'<p>まだ選んでいないよ。</p>'}</div><div class="history-options">${['h1333','h1902','h1192','h1252'].map(id=>button('historyPick',esc(get(id).title),'','data-id="'+id+'" '+(historyOrder.includes(id)?'disabled':''))).join('')}</div><div class="field-actions">${button('historyUndo','一つ戻す','small',historyOrder.length?'':'disabled')}${button('historyReset','最初から','small')}${button('historyHint','ヒント','small')}${button('historyCheck','順番を確かめる','primary',historyOrder.length===4?'':'disabled')}</div>${historyHint?'<p class="history-feedback">ヒント：年表で頼朝の政治、大仏づくり、幕府の終わり、鉄道の開通の年を比べよう。</p>':''}<p id="history-feedback" tabindex="-1" class="history-feedback" role="status">${result==='correct'?'正しい順番だね。出来事の間にどんな変化があったか考えよう。':result==='retry'?'もう一度、年表の年代を比べてみよう。何度でもやり直せるよ。':''}</p></section>`;
+}
+function historyHTML(){
+ return `<div class="history-page"><section class="history-hero"><div class="eyebrow">KAMAKURA TIME TRAVEL</div><h3>今の鎌倉から、昔の鎌倉へ。</h3><p>建物・道・文化は、長い時間をかけて変わりながら受け継がれてきた。今の景色から昔のまちを想像しよう。</p><div class="history-options no-print"><a class="btn" href="#history-timeline">年表を見る</a><a class="btn" href="#history-compare">昔と今を比べる</a><a class="btn" href="#history-challenge">順番チャレンジ</a></div></section>
+ <section id="history-timeline" class="history-section"><h3>鎌倉の歴史をたどる</h3><p class="history-note">1192年は頼朝が征夷大将軍になった年。幕府の成立は何を基準にするかで説明が異なります。年表の間隔は実際の年数に比例しません。</p><ol class="history-timeline">${KQHistory.events.map(e=>`<li class="history-event"><div class="history-year"><b>${e.year}</b><small>年</small></div><article><h4>${esc(e.title)}</h4><p>${esc(e.body)}</p>${historySources(e.sources)}<div class="field-actions no-print">${historyPlaces(e.places)}</div></article></li>`).join('')}</ol></section>
+ <section id="history-compare" class="history-section"><h3>昔と今のくらべっこ</h3><p>資料からわかることと、自分の予想を分けて考えよう。</p><div class="history-comparisons">${KQHistory.comparisons.map(c=>`<article class="history-comparison"><h4>${esc(c.title)}</h4><div class="history-pair"><div><b>昔・資料から</b><p>${esc(c.then)}</p></div><div><b>今・資料から</b><p>${esc(c.now)}</p></div></div><div class="observe-callout"><b>観察のポイント</b><p>${esc(c.observe)}</p></div>${c.id==='buddha'?historyHeight():''}<p class="history-question">${esc(c.question)}</p>${historySources(c.sources)}<div class="field-actions no-print">${historyPlaces(c.places)}${button('historyUse','問いを探究手帳に追加','small primary','data-id="'+c.id+'"')}</div></article>`).join('')}</div></section>
+ <div id="history-challenge">${historyChallenge()}</div><p class="helper">資料確認日：2026-12-07。資料の画像は転載していません。現地の見学は先生の指示と最新の案内を優先しよう。</p></div>`;
+}
+function handleHistoryAction(action,b){
+ const refresh=selector=>{render();document.querySelector(selector)?.focus();};
+ if(action==='historyPick'){const id=b.dataset.id;if(KQHistory.challenge.includes(id)&&!historyOrder.includes(id)&&historyOrder.length<4)historyOrder.push(id);historyChecked=false;refresh('.history-options button:not(:disabled), [data-action="historyCheck"]:not(:disabled)');return true;}
+ if(action==='historyUndo'){historyOrder.pop();historyChecked=false;refresh('[data-action="historyUndo"]:not(:disabled), [data-action="historyReset"]');return true;}
+ if(action==='historyReset'){historyOrder=[];historyChecked=false;historyHint=false;refresh('.history-options button:not(:disabled)');return true;}
+ if(action==='historyHint'){historyHint=!historyHint;refresh('[data-action="historyHint"]');return true;}
+ if(action==='historyCheck'){if(historyOrder.length===4){historyChecked=true;refresh('#history-feedback');}return true;}
+ if(action==='historyUse'){
+  const c=KQHistory.comparisons.find(x=>x.id===b.dataset.id);if(!c)return true;
+  const old=state.fieldbook?.question||'';
+  if(!old.split('\n').includes(c.question)){const next=old.trim()?old+'\n'+c.question:c.question;if(next.length>KQFieldbook.limit){toast('探究手帳の問いが文字数の上限に近いため、追加できません。');return true;}state.fieldbook??={};state.fieldbook.question=next;persist();}
+  tab='fieldbook';render();$('#field-question')?.focus();toast('探究手帳に問いを追加しました。');return true;
+ }
+ return false;
+}
 function inquiryJournal(){
  const items=KQInquiry.missions.filter(m=>KQInquiry.progress(state.inquiryNotes?.[m.id]).done);
  if(!items.length)return '';
@@ -119,7 +154,7 @@ function handleInquiryInput(e){
 }
 function handleInquiryAction(action,b){
  if(action==='discoverMode'){
-  discoverMode=b.dataset.mode==='missions'&&KQInquiry.available(lesson).length?'missions':'places';activeMission=null;render();document.querySelector('.discover-mode.selected')?.focus();return true;
+  discoverMode=b.dataset.mode==='history'?'history':b.dataset.mode==='missions'&&KQInquiry.available(lesson).length?'missions':'places';activeMission=null;render();document.querySelector('.discover-mode.selected')?.focus();return true;
  }
  if(action==='inquiryOpen'){
   const m=KQInquiry.available(lesson).find(x=>x.id===b.dataset.id);if(!m)return true;
@@ -196,7 +231,7 @@ function teacherGuide(){
 // @LEARNING@
 // @EXTRAS@
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action;if(busy&&!['close','zoom','center'].includes(a)){toast('キャラクターが移動しています。少し待ってね。');return;}
-if(handleInquiryAction(a,b)||handleQuizAction(a,b)||handleLearningAction(a,b)||handleExtraAction(a,b))return;
+if(handleHistoryAction(a,b)||handleInquiryAction(a,b)||handleQuizAction(a,b)||handleLearningAction(a,b)||handleExtraAction(a,b))return;
 if(a==='fieldbookPrint'){tab='fieldbook';render();window.print();}else if(a==='recoveryExport'){if(recoveryKey===stateKey&&recoveryRaw!==null)download('kamakura-journal-recovery.txt',recoveryRaw,'text/plain;charset=utf-8');}else if(a==='teacherGuide')teacherGuide();else if(a==='close')closeModal();else if(a==='tab'){tab=b.dataset.tab;render();document.querySelector('.nav-btn.active')?.focus();}else if(a==='help')helpModal();else if(a==='sources')sourcesModal();else if(a==='spot')spotModal(b.dataset.id);else if(a==='mapmode'){mapMode=b.dataset.mode;tileFailed=false;render();}else if(a==='zoom'){zoom=Math.max(1,Math.min(3.5,zoom+Number(b.dataset.delta)*.5));if(zoom===1)center={x:600,y:365};updateView();}else if(a==='center'){const p=place(state.position);center=project(p.lat,p.lng);zoom=Math.max(zoom,1.75);updateView();}else if(a==='move')inquiryForm(b.dataset.id);else if(a==='train')trainModal();else if(a==='railDestination')inquiryForm(b.dataset.id,'train');else if(a==='direction')direction(b.dataset.dir);else if(a==='teacher')teacherModal();else if(a==='teacherTab')teacherModal(b.dataset.view);else if(a==='filter'){filter=b.dataset.value;render();}else if(a==='addPlan'){if(!state.plan.includes(b.dataset.id))state.plan.push(b.dataset.id);persist();toast('見学プランに追加しました。');}else if(a==='planner')plannerModal();else if(a==='planRemove'){state.plan.splice(Number(b.dataset.index),1);persist();plannerModal();}else if(a==='planUp'){const i=Number(b.dataset.index);[state.plan[i-1],state.plan[i]]=[state.plan[i],state.plan[i-1]];persist();plannerModal();}else if(a==='totals')totalsModal();else if(a==='revise'){const i=Number(b.dataset.index),l=state.legs[i];inquiryForm(l.to,l.mode,i);}else if(a==='reviewLeg')showReview(b.closest('form'));else if(a==='hint'){const level=Number(b.dataset.level),train=b.dataset.mode==='train';const hints=train?['平日と土休日、乗る方向、出発する駅を先に確かめよう。','駅に着く時刻に、切符購入の時間を足してみよう。その後に発車する電車を探そう。','同じ電車の発車と到着の欄を見よう。駅に着いてからの全体の時間には、購入・待ち時間も含まれているかな？']:['地図の縮尺や道の長さを手がかりにしよう。直線距離と歩く道の長さは同じかな？','歩く速さを班で仮定して、距離からかかる時間を考えてみよう。信号や混雑の時間も必要かな？','出発時刻から到着時刻までの差と、計算した移動時間を比べよう。資料を変えると予想は変わるかな？'];const div=document.createElement('div');div.className='question';div.innerHTML='<small>ヒント '+level+'</small><p>'+esc(hints[level-1])+'</p>';$('#inquiry-hints').append(div);b.dataset.level=String(level+1);if(level>=3){b.disabled=true;b.textContent='3つのヒントを見たよ';}else b.textContent='次のヒントを見る';}else if(a==='journalExport'){download('kamakura-journal-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(state,null,2));toast('提出用の記録を書き出しました。');}else if(a==='lessonJSON'){download('kamakura-quest-lesson.json',JSON.stringify(lesson,null,2));}else if(a==='lessonHTML')exportHTML();else if(a==='photoRemove'){const next=JSON.parse(JSON.stringify(lesson)),p=next.places.find(x=>x.id===b.dataset.id);if(p){p.photos.splice(Number(b.dataset.index),1);saveLesson(next,false);teacherModal('content',p.id);}}else if(a==='print'){tab='journal';render();window.print();}else if(a==='reset'){openModal('旅をはじめ直す',`<p>この端末の見学・移動・メモを消して、出発地点へ戻ります。必要な記録は先に書き出してください。</p><div class="modal-actions">${button('journalExport','先に記録を書き出す')}${button('resetConfirmed','記録を消してはじめ直す','danger')}</div>`);}else if(a==='resetConfirmed'){if(recoveryKey===stateKey){recoveryKey=null;recoveryRaw=null;}state=newState();persist();closeModal();tab='explore';zoom=1;render();toast('新しい旅がはじまりました。');}else if(a==='restoreLesson'){openModal('標準教材に戻す',`<p>この端末の先生の編集を標準教材に戻します。編集した教材を残すには、先に教材HTMLを書き出してください。</p><div class="modal-actions">${button('lessonHTML','先に教材HTMLを書き出す')}${button('restoreConfirmed','標準教材に戻す','danger')}</div>`);}else if(a==='restoreConfirmed'){saveLesson(JSON.parse(JSON.stringify(initial)),true);closeModal();toast('標準教材に戻しました。');}
 });
 document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const fd=new FormData(f);try{
