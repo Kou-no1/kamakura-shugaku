@@ -208,3 +208,16 @@
 .teacher-checklist label+label{border-top:1px solid #d7e0d6}
 .teacher-pack{border:1px solid #c6d3c7;border-left:4px solid #285344;background:#f7f8f4;padding:15px;border-radius:10px;margin:15px 0}
 @media(max-width:560px){.media-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.media-toolbar .btn{flex:1 1 auto}.media-gallery{padding:9px}.teacher-lessons td,.teacher-lessons th{font-size:11px;padding:4px}}
+
+/* Phase 5: visual evidence and clearly marked speculative reconstructions. */
+.historical-visuals{display:grid;gap:12px;margin:12px 0}
+.historical-figure{margin:0;border:1px solid #d0c2a8;border-radius:12px;background:#fcfaf4;overflow:hidden}
+.historical-label{padding:7px 10px;background:#f0e6d1;color:#583b25;font-size:12px;font-weight:700}
+.historical-figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#2b2924}
+.historical-figure figcaption{padding:12px}.historical-figure figcaption p{margin:5px 0;font-size:12px}
+.visual-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.visual-library-grid article{min-width:0;border:1px solid #d4dcd0;border-radius:12px;overflow:hidden;background:#fff}
+.visual-library-grid article>img{width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;display:block;background:#302f29}
+.visual-library-copy{padding:12px}.visual-library-copy h3{font-size:15px;margin:5px 0}.visual-library-copy p{overflow-wrap:anywhere}.visual-library-copy small{color:#805331;font-weight:700}
+@media(max-width:560px){.visual-library-grid{grid-template-columns:minmax(0,1fr)}}
+@media print{.historical-figure{break-inside:avoid}.historical-figure img{max-height:70mm}}
