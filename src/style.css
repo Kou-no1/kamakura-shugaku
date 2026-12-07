@@ -178,3 +178,33 @@
 @media(max-width:800px){.history-comparisons{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.discover-choice{grid-template-columns:minmax(0,1fr)}.history-hero{padding:14px}.history-event{grid-template-columns:66px minmax(0,1fr);gap:9px}.history-year{padding:10px 7px 0 0}.history-event article,.history-comparison{padding:12px}.history-pair{grid-template-columns:minmax(0,1fr)}.history-game{padding:12px}.history-options .btn{flex:1 1 45%}}
 @media print{.history-event,.history-comparison{break-inside:avoid}.history-comparisons{display:block}.history-comparison{margin-bottom:12px}.history-hero,.history-pair>div,.history-scale{background:white;color:black}}
+
+/* Phase 4: accessible observation gallery, explicitly labelled media, teacher lesson guide. */
+.media-gallery{border:1px solid #d3ddd1;border-radius:14px;padding:12px;margin-bottom:18px;background:#f4f7f2}
+.media-gallery-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;color:#285344;font-size:13px}
+.media-view{background:#e9eee8;border-radius:8px;overflow:auto;height:clamp(180px,40vh,380px);display:grid;place-items:center}
+.media-view img{display:block;width:100%;height:100%;object-fit:contain}
+.media-view.zoomed{display:block}.media-view.zoomed img{width:200%;height:auto;max-width:none}
+.media-toolbar,.media-edit-list{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.media-toolbar .btn,.media-edit-list .btn{min-height:44px}
+.media-caption,.media-credit{margin:6px 0;color:#40594b;overflow-wrap:anywhere}.media-credit{font-size:11px}
+.media-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.media-thumbs button{background:#fff;border:1px solid #b6c7b9;border-radius:8px;padding:4px;min-width:0;color:#253d35}
+.media-thumbs button[aria-pressed=true]{border:2px solid #285344;background:#e4efe5;padding:3px}
+.media-thumbs img{display:block;width:100%;height:60px;object-fit:contain}
+.media-thumbs span{display:block;font-size:10px;line-height:1.5}
+.teacher-photo-kind{position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:#fff;color:#253d35;font-size:10px}
+.media-meta-preview{display:block;max-width:100%;height:160px;object-fit:contain;margin:8px auto}
+.media-kind-options{border:1px solid #c6d3c7;border-radius:10px;padding:10px;margin:14px 0}
+.media-kind-options label,.teacher-checklist label{display:flex;gap:10px;align-items:center;padding:10px;min-height:44px;cursor:pointer}
+.media-kind-options input,.teacher-checklist input{width:20px;height:20px;flex:0 0 20px}
+.teacher-lessons{display:grid;gap:10px;margin:15px 0}
+.teacher-lessons details{border:1px solid #c6d3c7;background:white;border-radius:10px;padding:12px}
+.teacher-lessons summary{font-weight:800;cursor:pointer;padding:5px;min-height:44px}
+.teacher-lessons table{border-collapse:collapse;width:100%;table-layout:fixed}
+.teacher-lessons td,.teacher-lessons th{border:1px solid #d7e0d6;padding:7px;overflow-wrap:anywhere;text-align:left}
+.teacher-lessons th:first-child{width:16%}.teacher-lessons th:nth-child(2){width:23%}
+.teacher-checklist{background:#f4f7f2;border-radius:10px;padding:6px 10px;margin:12px 0}
+.teacher-checklist label+label{border-top:1px solid #d7e0d6}
+.teacher-pack{border:1px solid #c6d3c7;border-left:4px solid #285344;background:#f7f8f4;padding:15px;border-radius:10px;margin:15px 0}
+@media(max-width:560px){.media-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.media-toolbar .btn{flex:1 1 auto}.media-gallery{padding:9px}.teacher-lessons td,.teacher-lessons th{font-size:11px;padding:4px}}

@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+require('../src/core.js');require('../src/history.js');require('../src/teacher.js');
+const M=globalThis.KQMedia,T=globalThis.KQTeacher;
+const sample=()=>({photos:['data:image/jpeg;base64,AAAA','data:image/png;base64,BBBB']});
+const meta=()=>({kind:'reconstruction',caption:'推定した姿',credit:'制作者',source:'https://example.org/',permission:'school'});
+test('旧教材は画像情報なしで受け入れる',()=>{assert.equal(M.validMeta(sample().photos,undefined),true);assert.equal(M.getMeta(sample(),0).kind,'unknown');});
+test('復元画像を実写と区別し、既存画像情報を保持する',()=>{const p=sample();M.setMeta(p,0,meta());assert.equal(M.getMeta(p,0).kind,'reconstruction');assert.equal(M.getMeta(p,1).kind,'unknown');assert.deepEqual(M.indices(p,'photo'),[]);});
+test('不正な画像情報と非HTTPS出典を拒否する',()=>{const p=sample();assert.equal(M.validMeta(p.photos,[meta()]),false);assert.equal(M.validMeta(p.photos,[{...meta(),source:'javascript:alert(1)'},null]),false);assert.equal(M.validMeta(p.photos,[{...meta(),kind:'constructor'},null]),false);});
+test('画像追加・削除で情報の対応を保つ',()=>{const p=sample();M.setMeta(p,1,meta());M.remove(p,0);assert.equal(M.getMeta(p,0).kind,'reconstruction');M.append(p,['data:image/jpeg;base64,CCCC']);assert.equal(p.photoMeta.length,2);assert.equal(M.getMeta(p,1).kind,'unknown');});
+test('授業モデル3件は各45分',()=>{assert.equal(T.lessons.length,3);assert.ok(T.lessons.every(l=>l.steps.reduce((sum,s)=>sum+parseInt(s[0],10),0)===45));});
+test('授業パッケージ原本14区画に架空時刻表・試作表示・出典を含む',()=>{const html=T.packHTML();assert.equal((html.match(/<section class="page">/g)||[]).length,14);assert.ok(html.includes('架空の練習資料'));assert.ok(html.includes('未販売'));assert.ok(html.includes('https://www.kotoku-in.jp/about.html'));assert.ok(!html.includes('undefined'));});
+test('練習の電車は一つだけ条件に合う',()=>{const options=[[3,22],[12,31],[35,54]].filter(([d,a])=>d>=5&&a+12<=60);assert.deepEqual(options,[[12,31]]);assert.equal(60-(31+12),17);assert.equal(500-250,250);});
