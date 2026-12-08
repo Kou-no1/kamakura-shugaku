@@ -39,6 +39,8 @@ jobs:
           mkdir -p qa-artifacts
           git fetch --no-tags --depth=1 origin 98d65a195631b4a45eaec01ce72d12632c5ed973
           git show 98d65a195631b4a45eaec01ce72d12632c5ed973:index.html > qa-artifacts/legacy-main.html
+          git fetch --no-tags --depth=1 origin f9e2cc4308f53d9985a2aa6df364ae1eb21b7836
+          git show f9e2cc4308f53d9985a2aa6df364ae1eb21b7836:index.html > qa-artifacts/previous-release.html
       - name: Run headless browser and A4 print QA
         run: python3 scripts/browser_qa.py
       - name: Archive screenshots, rendered PDF pages and QA results

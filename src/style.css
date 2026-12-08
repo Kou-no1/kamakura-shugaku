@@ -400,3 +400,12 @@
 }
 @media screen and (max-width:360px){.plan-place-grid{grid-template-columns:1fr}.journey-primary-title{font-size:19px}}
 @media(prefers-reduced-motion:reduce){.journey-primary,.journey-shortcut,.plan-place{transition:none!important;animation:none!important}}
+
+/* Artwork is an optional preview, not the interface or historical evidence. */
+.journey-preview-wrap{display:block;min-width:0}
+.journey-art[hidden],.journey-preview-text[hidden]{display:none!important}
+.journey-sub{max-width:320px;margin-left:auto}
+.journey-sub .journey-panorama{height:98px}
+.journey-sub .journey-panorama img{object-fit:contain;background:#eaf1ec}
+.journey-art-label{font-size:10px;max-width:calc(100% - 12px)}
+@media screen and (max-width:560px){.journey-sub{max-width:180px;margin:0 0 8px auto}.journey-sub .journey-panorama{height:66px}}

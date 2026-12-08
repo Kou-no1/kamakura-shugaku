@@ -28,9 +28,11 @@ def route_local(route):
     else:
         route.abort()
 
-def new_page(browser,width=1440,height=900):
+def new_page(browser,width=1440,height=900,no_art=False):
     ctx=browser.new_context(viewport={'width':width,'height':height},accept_downloads=True,reduced_motion='reduce')
     ctx.route('**/*',route_local)
+    if no_art:
+        ctx.add_init_script("""if(location.origin.startsWith('http://127.0.0.1:')){const t=document.createElement('template');localStorage.setItem('kq:art:v1:kamakura-demo-v1', JSON.stringify({schema:'kamakura-art-pack/1',assets:[]}));}""")
     page=ctx.new_page()
     page.set_default_timeout(12000)
     errors=[]
@@ -226,7 +228,7 @@ def asset(id,title):
     return {'id':id,'placeId':'daibutsu','comparisonId':'buddha','kind':'reconstruction','title':title,'caption':'QA synthetic test image','credit':'QA fixture','source':'https://example.org/','sourceCheckedAt':'2026-12-08','reviewStatus':'draft','licenseStatus':'unchecked','originalWidth':1,'originalHeight':1,'webWidth':1,'webHeight':1,'data':test_png()}
 
 def visual_offline(browser):
-    ctx,p,errors=new_page(browser)
+    ctx,p,errors=new_page(browser,no_art=True)
     try:
         tab(p,'fieldbook')
         p.locator('#field-question').fill('PRIVATE-QA-JOURNAL-DO-NOT-EXPORT')
@@ -403,7 +405,7 @@ def decorative_art(browser):
 
 
 def purpose_cta(browser,width,height):
-    ctx,p,errors=new_page(browser,width,height)
+    ctx,p,errors=new_page(browser,width,height,no_art=True)
     try:
         hero=p.locator('[data-purpose="plan"]')
         assert hero.count()==1
@@ -449,8 +451,9 @@ def purpose_cta(browser,width,height):
 def cta_art_and_prior(browser):
     ctx,p,errors=new_page(browser,390,844)
     try:
-        old=OUT/'legacy-main.html'
-        p.goto(base+'/qa-artifacts/legacy-main.html',wait_until='domcontentloaded')
+        old=OUT/'previous-release.html'
+        assert old.is_file()
+        p.goto(base+'/qa-artifacts/previous-release.html',wait_until='domcontentloaded')
         p.screenshot(path=str(OUT/'cta-before-390x844.png'),full_page=True)
         p.goto(base+'/index.html',wait_until='domcontentloaded')
         click(p,'teacher')
@@ -466,9 +469,33 @@ def cta_art_and_prior(browser):
         p.screenshot(path=str(OUT/'cta-after-art-390x844.png'),full_page=True)
         # Simulate a failed decorative image without disabling the actual button.
         p.locator('.journey-shortcut img').first.evaluate("img=>img.src='data:image/png;base64,invalid'")
+        p.locator('.journey-shortcut .journey-preview-text').first.wait_for(state='visible')
         click(p,'artDiscover','[data-mode="places"]')
         assert p.locator('#spot-grid').is_visible()
         assert not errors,errors
+    finally:ctx.close()
+
+
+def bundled_artwork(browser):
+    ctx,p,errors=new_page(browser,390,844)
+    try:
+        counts=p.evaluate("""async()=>{const x=JSON.parse(document.querySelector('#art-data').content.textContent);const ok=await Promise.all(x.assets.map(async a=>{const im=new Image();im.src=a.data;await im.decode();return im.naturalWidth===a.width&&im.naturalHeight===a.height}));return {count:x.assets.length,decoded:ok.filter(Boolean).length}}""")
+        assert counts=={'count':14,'decoded':14},counts
+        assert p.locator('.journey-home .journey-panorama img').count()==1
+        assert p.locator('.journey-shortcut img').count()==5
+        assert p.locator('[data-purpose="plan"]').bounding_box()['y']+p.locator('[data-purpose="plan"]').bounding_box()['height']<=844
+        p.screenshot(path=str(OUT/'art-real-home-390.png'),full_page=True)
+        click(p,'artDiscover','[data-mode="places"]')
+        assert p.locator('.spot-card .journey-spot img').count()==23
+        p.screenshot(path=str(OUT/'art-real-catalog-390.png'),full_page=True)
+        mode(p,'missions')
+        assert p.locator('.inquiry-card .journey-theme img').count()==6
+        p.screenshot(path=str(OUT/'art-real-themes-390.png'),full_page=True)
+        assert not errors,errors
+        p.set_viewport_size({'width':1440,'height':900})
+        tab(p,'explore')
+        check_overflow(p,'decorated desktop home')
+        p.screenshot(path=str(OUT/'art-real-home-1440.png'),full_page=True)
     finally:ctx.close()
 
 with sync_playwright() as pw:
@@ -486,6 +513,7 @@ with sync_playwright() as pw:
         for width,height in [(320,640),(375,667),(390,844),(768,1024),(1024,768),(1440,900)]:
             case(f'purpose CTA and plan outcome {width}x{height}',lambda width=width,height=height:purpose_cta(browser,width,height))
         case('CTA with art and failed image + before screenshot',lambda:cta_art_and_prior(browser))
+        case('bundled illustration decoding and real screenshots',lambda:bundled_artwork(browser))
         case('dynamic notebook and observation PDF',lambda:dynamic_print(browser))
         case('mini pack PDF (6 pages)',lambda:pdf_pages(browser,'mini-pack-draft',6))
         case('teacher pack PDF (14 pages)',lambda:pdf_pages(browser,'teacher-pack-draft',14))
