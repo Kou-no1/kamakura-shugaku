@@ -24,7 +24,7 @@ jobs:
           node -e "require('./src/history.js'); require('./src/teacher.js'); const fs=require('node:fs'); require('node:assert/strict').equal(KQTeacher.packHTML(),fs.readFileSync('docs/teacher-pack-draft.html','utf8'));"
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
