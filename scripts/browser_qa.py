@@ -429,6 +429,11 @@ def purpose_cta(browser,width,height):
         assert p.locator('#schedule').is_visible()
         activities=p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")
         assert '建長寺' in activities
+        assert '建長寺の見学' in activities
+        kinds=p.locator('[data-sfield="kind"]').evaluate_all("els=>els.map(el=>el.value)")
+        assert kinds[0]=='見学' and kinds[1]=='移動'
+        assert p.locator('[data-sfield="transport"]').evaluate_all("els=>els.every(el=>el.value==='')")
+        assert p.locator('[data-sfield="end"]').evaluate_all("els=>els.every(el=>el.value==='')")
         p.locator('[data-srow="0"][data-sfield="evidence"]').fill('CTA QA 根拠')
         tab(p,'explore')
         hero.click()
@@ -445,6 +450,24 @@ def purpose_cta(browser,width,height):
         tab(p,'explore')
         click(p,'journeyFieldbook')
         assert p.locator('#field-question').is_visible()
+        assert not errors,errors
+    finally:ctx.close()
+
+def compact_plan_draft(browser):
+    ctx,p,errors=new_page(browser,390,844,no_art=True)
+    try:
+        p.locator('[data-purpose="plan"]').click()
+        click(p,'planToggle','[data-id="kencho"]')
+        click(p,'planScheduleCompact')
+        assert p.locator('#schedule').is_visible()
+        activities=p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")
+        assert '建長寺' in activities and '建長寺の見学' not in activities
+        assert p.locator('[data-sfield="kind"]').evaluate_all("els=>els.every(el=>el.value==='移動')")
+        tab(p,'explore')
+        p.locator('[data-purpose="plan"]').click()
+        assert p.locator('[data-action="planScheduleCompact"]').count()==0
+        click(p,'planSchedule')
+        assert p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")==activities
         assert not errors,errors
     finally:ctx.close()
 
@@ -512,6 +535,7 @@ with sync_playwright() as pw:
         case('decorative art import, screen coverage and offline export',lambda:decorative_art(browser))
         for width,height in [(320,640),(375,667),(390,844),(768,1024),(1024,768),(1440,900)]:
             case(f'purpose CTA and plan outcome {width}x{height}',lambda width=width,height=height:purpose_cta(browser,width,height))
+        case('compact plan draft and existing row preservation',lambda:compact_plan_draft(browser))
         case('CTA with art and failed image + before screenshot',lambda:cta_art_and_prior(browser))
         case('bundled illustration decoding and real screenshots',lambda:bundled_artwork(browser))
         case('dynamic notebook and observation PDF',lambda:dynamic_print(browser))

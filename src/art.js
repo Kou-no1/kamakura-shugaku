@@ -42,8 +42,21 @@ function draft(lesson,plan,createRow){
  const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan);
  return ids.slice(1).map((id,i)=>createRow({start:i===0?lesson.mission.startTime:'',from:names.get(ids[i]),activity:names.get(id),kind:'移動',transport:'',minutes:'',fare:'',end:'',evidence:''}));
 }
+/* The detailed draft separates visits and travel without guessing any duration, route or fee. */
+function detailedDraft(lesson,plan,createRow){
+ const ids=orderedPlaces(lesson,plan),names=new Map(lesson.places.map(p=>[p.id,p.name]));
+ // A schedule supports at most 100 rows. Keep every destination when a custom lesson exceeds the limit.
+ if(ids.length*2-1>100)return draft(lesson,plan,createRow);
+ const rows=[];
+ for(let i=0;i<ids.length;i++){
+  const name=names.get(ids[i]);
+  if(i>0)rows.push(createRow({from:names.get(ids[i-1]),activity:name,kind:'移動',transport:''}));
+  rows.push(createRow({start:i===0?lesson.mission.startTime:'',from:name,activity:name+'の見学',kind:'見学',transport:''}));
+ }
+ return rows;
+}
 function outcomes(state){
  return {plan:(state.plan||[]).length,schedule:(state.schedule||[]).length,observations:(state.observationBook?.selected||[]).length};
 }
-root.KQJourney={entries,orderedPlaces,draft,outcomes};
+root.KQJourney={entries,orderedPlaces,draft,detailedDraft,outcomes};
 })(globalThis);

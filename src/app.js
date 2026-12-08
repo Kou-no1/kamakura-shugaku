@@ -321,8 +321,8 @@ function plannerModal(){
  openModal('見学先を選んで、旅の計画をつくる',`<div class="plan-workflow"><div class="plan-steps"><span><b>01</b> 場所を選ぶ</span><span><b>02</b> 予定表をつくる</span><span><b>03</b> 観察カードを用意</span></div>
  <p class="notice">先生の出発・集合地点と必須地点は最初から含みます。ここは見学候補を決めるための画面です。行く順番、実際の道、時間、運賃は資料を見て自分たちで確かめよう。</p>
  <section class="plan-output"><h3>選んだ見学先 <span>${ids.length}か所</span></h3><p class="helper">${ids.map(id=>esc(place(id)?.name||id)).join(' ・ ')}</p>
- <div class="plan-out-actions">${button('planSchedule',counts.schedule?'今の予定表を開く':'予定表の下書きをつくる','primary')}${button('planObservation','選んだ場所の観察カードをつくる','')}</div>
- <p class="helper">${counts.schedule?'作成済みの予定表は上書きしません。':'下書きの時刻・所要時間・運賃は、自分たちで調べて記入します。'}　観察カードを追加しても以前の記録は消えません。</p></section>
+ <div class="plan-out-actions">${button('planSchedule',counts.schedule?'今の予定表を開く':ids.length*2-1>100?'移動だけの予定表をつくる':'見学・移動の予定表をつくる','primary')}${!counts.schedule&&ids.length*2-1<=100?button('planScheduleCompact','移動だけの下書き',''):''}${button('planObservation','選んだ場所の観察カードをつくる','')}</div>
+ <p class="helper">${counts.schedule?'作成済みの予定表は上書きしません。':ids.length*2-1>100?'100行までのため、全地点を含む移動だけの下書きを作ります。必要な行を追加・調整してください。':'見学と移動を別の行にします。出発時刻以外の時刻・所要時間・運賃・交通手段は自分たちで調べ、昼食や休憩も追加しよう。'}　観察カードを追加しても以前の記録は消えません。</p></section>
  <h3>班で追加した場所</h3><div class="route-list">${state.plan.map((id,i)=>`<div><b>${i+1}</b><span>${esc(place(id)?.name||id)}</span><button class="icon-btn" data-action="planUp" data-index="${i}" aria-label="${esc(place(id)?.name||id)}を一つ前へ" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="planRemove" data-index="${i}" aria-label="${esc(place(id)?.name||id)}をプランから外す">×</button></div>`).join('')||'<p class="helper">追加する場所はまだありません。必須地点だけでも予定表を作れます。</p>'}</div>
  <h3>気になる場所を追加する</h3><div class="plan-place-grid">${lesson.places.map(p=>{
   const required=p.id===m.start||p.id===m.goal||m.checkpoints.includes(p.id),selected=state.plan.includes(p.id);
@@ -340,8 +340,8 @@ function handlePlanAction(action,b){
   Array.from(document.querySelectorAll('[data-action="planToggle"]')).find(x=>x.dataset.id===id)?.focus({preventScroll:true});
   return true;
  }
- if(action==='planSchedule'){
-  normaliseExtras();if(!state.schedule.length){state.schedule=KQJourney.draft(lesson,state.plan,KQS.createRow);persist();}
+ if(action==='planSchedule'||action==='planScheduleCompact'){
+  normaliseExtras();if(!state.schedule.length){const make=action==='planScheduleCompact'?KQJourney.draft:KQJourney.detailedDraft;state.schedule=make(lesson,state.plan,KQS.createRow);persist();}
   closeModal();tab='schedule';render();document.querySelector('.nav-btn.active')?.focus();return true;
  }
  if(action==='planObservation'){
