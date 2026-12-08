@@ -297,3 +297,20 @@
  .spot-grid{grid-template-columns:minmax(0,1fr)}
  .schedule-table tr{padding:9px;gap:6px}
 }
+
+/* Phase 8: direct access to selected field cards, accessible dialog focus and paper labels. */
+.observation-jumps{padding:12px 14px;margin:16px 0;border:1px solid #c5d4c8;border-radius:12px;background:#f2f6f1}
+.observation-jumps h4{font-size:14px;margin:0 0 8px;color:#285344}
+.observation-jumps>div{display:flex;gap:8px;flex-wrap:wrap}
+.observation-jumps .btn{min-height:44px;white-space:normal;max-width:100%}
+#observation-picker-area{scroll-margin-top:12px}
+@media screen and (max-width:560px){.observation-jumps>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.observation-jumps .btn{min-width:0;justify-content:center}}
+@media print{
+ .observation-card-name{font-size:10pt;margin:6px 0}
+ .observation-page .observation-card{margin-bottom:0}
+ .observation-page .observation-prompts{margin:8px 0;gap:6px}
+ .observation-page .observation-prompts>div{padding:7px}
+ .observation-page .observation-records{gap:8px;margin-top:8px}
+ .observation-page .observation-answer{min-height:23mm;padding:6px}
+ .observation-page .observation-field p{font-size:10pt}
+}

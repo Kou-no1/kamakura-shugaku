@@ -190,6 +190,128 @@ def pdf_pages(browser,filename,expected):
             assert content.strip('\x0c \n\t'),(filename,i,'blank page')
     finally:ctx.close()
 
+
+def keyboard_cards(browser):
+    ctx,p,errors=new_page(browser,320,844)
+    try:
+        mode(p,'observations')
+        click(p,'observationPlan')
+        assert p.locator('.observation-jumps button').count()>=4
+        click(p,'observationJump','[data-id="daibutsu"]')
+        assert p.evaluate("document.activeElement.id")=='observation-daibutsu-fact'
+        p.locator('#observation-daibutsu-fact').fill('資料で形を確認した')
+        click(p,'observationBack')
+        assert p.evaluate("document.activeElement.dataset.action")=='observationToggle'
+        tab(p,'explore')
+        point=p.locator('.map-point[data-id="hachiman"]').first
+        point.focus()
+        p.keyboard.press('Enter')
+        assert p.get_by_role('dialog').is_visible()
+        assert p.locator('dialog').get_attribute('aria-labelledby')=='active-modal-title'
+        p.keyboard.press('Escape')
+        p.locator('dialog').wait_for(state='detached')
+        p.wait_for_function("document.activeElement?.dataset?.id==='hachiman'")
+        assert not errors,errors
+    finally:ctx.close()
+
+def test_png():
+    # A synthetic 1px PNG for transport tests, not a teaching image.
+    import struct,zlib,base64
+    def chunk(kind,content):
+        return struct.pack('>I',len(content))+kind+content+struct.pack('>I',zlib.crc32(kind+content)&0xffffffff)
+    raw=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b'\x00\x33\x66\x99'))+chunk(b'IEND',b'')
+    return 'data:image/png;base64,'+base64.b64encode(raw).decode()
+
+def asset(id,title):
+    return {'id':id,'placeId':'daibutsu','comparisonId':'buddha','kind':'reconstruction','title':title,'caption':'QA synthetic test image','credit':'QA fixture','source':'https://example.org/','sourceCheckedAt':'2026-12-08','reviewStatus':'draft','licenseStatus':'unchecked','originalWidth':1,'originalHeight':1,'webWidth':1,'webHeight':1,'data':test_png()}
+
+def visual_offline(browser):
+    ctx,p,errors=new_page(browser)
+    try:
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('PRIVATE-QA-JOURNAL-DO-NOT-EXPORT')
+        click(p,'teacher')
+        click(p,'visualLibrary')
+        pack={'schema':'kamakura-visual-pack/1','assets':[asset('qa-asset-approved','QA approved'),asset('qa-asset-hidden','QA hidden')]}
+        p.locator('#visual-import').set_input_files({'name':'qa-visual.json','mimeType':'application/json','buffer':json.dumps(pack).encode()})
+        act(p,'visualEnable','[data-id="qa-asset-approved"]').wait_for()
+        assert act(p,'visualEnable','[data-id="qa-asset-hidden"]').is_visible()
+        click(p,'close')
+        mode(p,'places')
+        card=p.locator('.spot-card[data-id="daibutsu"]')
+        assert card.locator('img').count()==0
+        click(p,'teacher')
+        click(p,'visualLibrary')
+        click(p,'visualEnable','[data-id="qa-asset-approved"]')
+        act(p,'visualDisable','[data-id="qa-asset-approved"]').wait_for()
+        path=download(p,'lessonHTML')
+        markup=path.read_text()
+        assert 'qa-asset-approved' in markup
+        assert 'qa-asset-hidden' not in markup
+        assert 'PRIVATE-QA-JOURNAL-DO-NOT-EXPORT' not in markup
+        assert not re.search(r'<script\b[^>]*\bsrc=',markup)
+        click(p,'close')
+        mode(p,'places')
+        card=p.locator('.spot-card[data-id="daibutsu"]')
+        assert card.locator('img').count()==1
+        card.click()
+        assert '復元イメージ' in plain(p.locator('#spot-gallery .media-gallery-head'))
+        click(p,'galleryZoom')
+        assert p.locator('#spot-gallery').get_attribute('data-zoom')=='yes'
+        click(p,'close')
+        assert not errors,errors
+        ctx.close()
+        # New file-origin, offline, with no localStorage from the teacher.
+        ctx=browser.new_context(viewport={'width':390,'height':844},offline=True,accept_downloads=True)
+        p=ctx.new_page()
+        p.set_default_timeout(12000)
+        errors=[]
+        p.on('pageerror',lambda exc:errors.append(str(exc)))
+        p.goto(path.as_uri(),wait_until='domcontentloaded')
+        mode(p,'places')
+        card=p.locator('.spot-card[data-id="daibutsu"]')
+        assert card.locator('img').count()==1
+        assert card.locator('img').evaluate('img=>img.complete&&img.naturalWidth===1')
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()==''
+        p.locator('#field-question').fill('オフラインの記録')
+        mode(p,'history')
+        assert p.locator('.history-event').count()==8
+        assert p.locator('.historical-figure').count()==1
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()=='オフラインの記録'
+        tab(p,'explore')
+        assert p.locator('#world-map').is_visible()
+        assert not errors,errors
+    finally:ctx.close()
+
+def dynamic_print(browser):
+    ctx,p,errors=new_page(browser,390,844)
+    try:
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('紙面確認の問い')
+        p.locator('#field-conclusion').fill('紙面確認の結論')
+        p.evaluate('document.fonts.ready')
+        p.pdf(path=str(OUT/'fieldbook-print.pdf'),format='A4',print_background=True,margin={'top':'10mm','bottom':'10mm','left':'10mm','right':'10mm'})
+        text=subprocess.check_output(['pdftotext',str(OUT/'fieldbook-print.pdf'),'-'],text=True)
+        assert '紙面確認の問い' in re.sub(r'\s','',text)
+        assert '紙面確認の結論' in re.sub(r'\s','',text)
+        mode(p,'observations')
+        click(p,'observationToggle','[data-id="daibutsu"]')
+        click(p,'observationToggle','[data-id="hachiman"]')
+        p.locator('#observation-daibutsu-fact').fill('紙面確認の観察記録')
+        p.locator('#observation-hachiman-thinking').fill('紙面確認の考え')
+        assert p.locator('.observation-card-name').count()==2
+        p.evaluate('document.fonts.ready')
+        p.pdf(path=str(OUT/'observation-print.pdf'),format='A4',print_background=True,margin={'top':'10mm','bottom':'10mm','left':'10mm','right':'10mm'})
+        text=subprocess.check_output(['pdftotext',str(OUT/'observation-print.pdf'),'-'],text=True)
+        assert '紙面確認の観察記録' in re.sub(r'\s','',text)
+        assert '紙面確認の考え' in re.sub(r'\s','',text)
+        for name in ['fieldbook-print','observation-print']:
+            subprocess.run(['pdftoppm','-r','110','-png',str(OUT/(name+'.pdf')),str(OUT/name)],check=True)
+        assert not errors,errors
+    finally:ctx.close()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
     try:
@@ -198,6 +320,9 @@ with sync_playwright() as pw:
         case('learning record + export/import',lambda:record_roundtrip(browser))
         case('corrupt journal protection',lambda:protect_corrupt(browser))
         case('timeline + quiz',lambda:history_quiz(browser))
+        case('keyboard and selected observation shortcuts',lambda:keyboard_cards(browser))
+        case('approved media and offline standalone export',lambda:visual_offline(browser))
+        case('dynamic notebook and observation PDF',lambda:dynamic_print(browser))
         case('mini pack PDF (6 pages)',lambda:pdf_pages(browser,'mini-pack-draft',6))
         case('teacher pack PDF (14 pages)',lambda:pdf_pages(browser,'teacher-pack-draft',14))
     finally:browser.close()
