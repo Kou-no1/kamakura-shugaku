@@ -388,6 +388,18 @@
 .plan-workflow .route-list .icon-btn{min-width:48px;height:48px;margin-left:0}
 .plan-workflow .route-list>div{flex-wrap:wrap;gap:8px}
 .plan-workflow .route-list>div span{flex:1;min-width:80px}
+.plan-order-list{list-style:none;display:grid;gap:8px;padding:0;margin:14px 0 18px}
+.plan-order-list>li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #b6c7b9;border-radius:12px;padding:9px;min-width:0}
+.plan-order-list>.plan-order-fixed{background:#e6efe5;border-style:dashed}
+.plan-order-number{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#285344;color:white;font-weight:700;flex-shrink:0}
+.plan-order-name{display:grid;gap:1px;flex:1;min-width:95px;overflow-wrap:anywhere}
+.plan-order-name small{font-size:12px;color:#40584a;font-weight:700}
+.plan-order-name b{font-size:16px;line-height:1.45}
+.plan-order-controls{display:flex;gap:6px;flex-wrap:wrap}
+.plan-order-controls button{min-width:48px;min-height:48px;padding:5px 8px;border:1px solid #63816e;background:#fffefa;color:#285344;border-radius:8px;font-weight:700}
+.plan-order-controls button:not(:disabled):hover{background:#e2eee2}
+.plan-order-controls button:disabled{opacity:.5}
+@media screen and (max-width:560px){.plan-order-controls{flex:1 1 100%}.plan-order-controls button{flex:1 1 auto}.plan-order-name{min-width:0}}
 @media screen and (max-width:1050px){.journey-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media screen and (max-width:560px){
  .journey-lead.has-art{grid-template-columns:minmax(0,1fr)}.journey-lead .journey-panorama{min-height:0;height:110px}

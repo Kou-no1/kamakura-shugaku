@@ -21,3 +21,30 @@ test('多地点の独自教材でも100行上限を超えず、全ての目的�
  const rows=J.detailedDraft(custom,[],KQS.createRow);
  assert.equal(rows.length,50);assert.ok(KQS.validateRows(rows));assert.deepEqual(rows.map(r=>r.activity),ids.slice(1));
 });
+
+test('旧記録の順番を保持し、必須地点を含む順番を任意に変更できる',()=>{
+ const plan=['kencho'],legacy=J.orderedPlaces(lesson,plan),m=lesson.mission;
+ assert.deepEqual(legacy,[m.start,...m.checkpoints,'kencho',m.goal]);
+ const first=J.movedOrder(lesson,plan,undefined,'kencho',-1);
+ const second=J.movedOrder(lesson,plan,first,'kencho',-1);
+ assert.deepEqual(second,['kencho',...m.checkpoints]);
+ assert.deepEqual(J.orderedPlaces(lesson,plan,second),[m.start,'kencho',...m.checkpoints,m.goal]);
+ assert.equal(J.movedOrder(lesson,plan,second,'kencho',-1),null);
+ assert.equal(J.movedOrder(lesson,plan,second,m.start,1),null);
+ assert.equal(J.movedOrder(lesson,plan,second,m.goal,-1),null);
+ assert.ok(J.validOrder(lesson,second));assert.ok(J.validOrder(lesson,undefined));
+ assert.equal(J.validOrder(lesson,['kencho','kencho']),false);
+ assert.equal(J.validOrder(lesson,['not-a-place']),false);
+ assert.equal(J.validOrder(lesson,'kencho'),false);
+ assert.deepEqual(plan,['kencho']);
+});
+test('削除や追加後に候補順を整え、両方の下書きが同じ順番になる',()=>{
+ const order=['kencho','enoshima','daibutsu'];
+ const expected=[lesson.mission.start,'enoshima','daibutsu','hasedera',lesson.mission.goal];
+ assert.deepEqual(J.orderedPlaces(lesson,['hasedera'],order),expected);
+ const names=expected.map(id=>lesson.places.find(p=>p.id===id).name);
+ assert.deepEqual(J.draft(lesson,['hasedera'],KQS.createRow,order).map(r=>r.activity),names.slice(1));
+ const rows=J.detailedDraft(lesson,['hasedera'],KQS.createRow,order);
+ assert.deepEqual(rows.filter(r=>r.kind==='見学').map(r=>r.from),names);
+ assert.ok(KQS.validateRows(rows));
+});

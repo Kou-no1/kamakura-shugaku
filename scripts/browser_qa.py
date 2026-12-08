@@ -453,6 +453,39 @@ def purpose_cta(browser,width,height):
         assert not errors,errors
     finally:ctx.close()
 
+def reordered_plan_roundtrip(browser):
+    ctx,p,errors=new_page(browser,390,844,no_art=True)
+    try:
+        p.locator('[data-purpose="plan"]').click()
+        click(p,'planToggle','[data-id="kencho"]')
+        def order():
+            return p.locator('.plan-order-list > li').evaluate_all("els=>els.map(el=>el.dataset.planPlace)")
+        assert order()==['hachiman','daibutsu','enoshima','kencho','enosui']
+        click(p,'planOrderMove','[data-id="kencho"][data-delta="-1"]')
+        click(p,'planOrderMove','[data-id="kencho"][data-delta="-1"]')
+        assert order()==['hachiman','kencho','daibutsu','enoshima','enosui']
+        assert p.locator('[data-action="planOrderMove"][data-id="kencho"][data-delta="-1"]').is_disabled()
+        assert p.locator('[data-action="planOrderRemove"][data-id="daibutsu"]').count()==0
+        assert p.locator('[data-action="planOrderMove"][data-id="hachiman"]').count()==0
+        check_overflow(p,'ordered plan')
+        p.screenshot(path=str(OUT/'plan-order-390.png'),full_page=True)
+        p.reload(wait_until='domcontentloaded')
+        p.locator('[data-purpose="plan"]').click()
+        assert order()==['hachiman','kencho','daibutsu','enoshima','enosui']
+        click(p,'planSchedule')
+        visits=p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")
+        assert visits.index('建長寺')<visits.index('鎌倉大仏（高徳院）')
+        p.locator('[data-srow="0"][data-sfield="evidence"]').fill('並べ替え後も保存')
+        tab(p,'explore')
+        p.locator('[data-purpose="plan"]').click()
+        click(p,'planOrderMove','[data-id="kencho"][data-delta="1"]')
+        assert order()==['hachiman','daibutsu','kencho','enoshima','enosui']
+        click(p,'planSchedule')
+        assert p.locator('[data-srow="0"][data-sfield="evidence"]').input_value()=='並べ替え後も保存'
+        assert p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")==visits
+        assert not errors,errors
+    finally:ctx.close()
+
 def compact_plan_draft(browser):
     ctx,p,errors=new_page(browser,390,844,no_art=True)
     try:
@@ -535,6 +568,7 @@ with sync_playwright() as pw:
         case('decorative art import, screen coverage and offline export',lambda:decorative_art(browser))
         for width,height in [(320,640),(375,667),(390,844),(768,1024),(1024,768),(1440,900)]:
             case(f'purpose CTA and plan outcome {width}x{height}',lambda width=width,height=height:purpose_cta(browser,width,height))
+        case('reordered plan, reload and existing schedule preservation',lambda:reordered_plan_roundtrip(browser))
         case('compact plan draft and existing row preservation',lambda:compact_plan_draft(browser))
         case('CTA with art and failed image + before screenshot',lambda:cta_art_and_prior(browser))
         case('bundled illustration decoding and real screenshots',lambda:bundled_artwork(browser))

@@ -20,7 +20,7 @@ function saveVisuals(next){if(!KQVisuals.validState(next))throw Error('素材情
 function newState(){return {schema:'kamakura-journal/1',lessonId:lesson.id,lessonHash:hash(JSON.stringify(lesson)),team:'たんけん班',position:lesson.mission.start,time:lesson.mission.startTime,visits:{},notes:{},legs:[],plan:[],reflection:'',totalFare:'',fareReason:'',color:'#7761a0',completed:false,learning:{},schedule:[],tripDate:'',members:'',scheduleNote:'',items:{},expenses:[],cashRemaining:lesson.mission.allowance,fieldbook:{},inquiryNotes:{},observationBook:KQObservation.empty()};}
 function setState(){stateKey='kq:journal:'+lesson.id+':'+hash(JSON.stringify(lesson));state=newState();let raw=null;try{raw=localStorage.getItem(stateKey);if(raw===null)return;const candidate=JSON.parse(raw);if(!validJournal(candidate))throw Error('invalid journal');state=candidate;}catch{if(raw!==null){recoveryKey=stateKey;recoveryRaw=raw;}}}
 function validTime(t){return typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);}
-function validJournal(s){if(!s||!KQFieldbook.valid(s.fieldbook)||!KQInquiry.valid(s.inquiryNotes)||!KQObservation.valid(s.observationBook,lesson)||!validExtras(s)||!validLearning(s)||s.schema!=='kamakura-journal/1'||s.lessonId!==lesson.id||s.lessonHash!==hash(JSON.stringify(lesson))||!place(s.position)||!validTime(s.time)||typeof s.team!=='string'||s.team.length>40||!Array.isArray(s.legs)||s.legs.length>500||!s.visits||typeof s.visits!=='object'||!s.notes||typeof s.notes!=='object'||!Array.isArray(s.plan)||s.plan.some(id=>!place(id))||typeof s.reflection!=='string'||s.reflection.length>10000||!/^#[a-fA-F0-9]{6}$/.test(s.color||''))return false;for(const [id,note]of Object.entries(s.notes))if(!place(id)||typeof note!=='string'||note.length>5000)return false;for(const[id,v]of Object.entries(s.visits))if(!place(id)||!v||!validTime(v.time))return false;for(const leg of s.legs){if(!place(leg.from)||!place(leg.to)||!['walk','train'].includes(leg.mode)||!validTime(leg.depart)||!validTime(leg.arrive)||!Number.isFinite(Number(leg.duration))||Number(leg.duration)<0||Number(leg.duration)>1440||typeof leg.evidence!=='string'||leg.evidence.length>3000||!Array.isArray(leg.revisions)||leg.revisions.length>100)return false;if(leg.mode==='train'&&(!validTime(leg.board)||!validTime(leg.ready)||!Number.isFinite(Number(leg.fare))||Number(leg.fare)<0||Number(leg.fare)>10000))return false;for(const rev of leg.revisions)if(!rev||!validTime(rev.arrive)||typeof rev.evidence!=='string'||rev.evidence.length>3000||!Number.isFinite(Number(rev.duration)))return false;}return true;}
+function validJournal(s){if(!s||!KQJourney.validOrder(lesson,s.planOrder)||!KQFieldbook.valid(s.fieldbook)||!KQInquiry.valid(s.inquiryNotes)||!KQObservation.valid(s.observationBook,lesson)||!validExtras(s)||!validLearning(s)||s.schema!=='kamakura-journal/1'||s.lessonId!==lesson.id||s.lessonHash!==hash(JSON.stringify(lesson))||!place(s.position)||!validTime(s.time)||typeof s.team!=='string'||s.team.length>40||!Array.isArray(s.legs)||s.legs.length>500||!s.visits||typeof s.visits!=='object'||!s.notes||typeof s.notes!=='object'||!Array.isArray(s.plan)||s.plan.some(id=>!place(id))||typeof s.reflection!=='string'||s.reflection.length>10000||!/^#[a-fA-F0-9]{6}$/.test(s.color||''))return false;for(const [id,note]of Object.entries(s.notes))if(!place(id)||typeof note!=='string'||note.length>5000)return false;for(const[id,v]of Object.entries(s.visits))if(!place(id)||!v||!validTime(v.time))return false;for(const leg of s.legs){if(!place(leg.from)||!place(leg.to)||!['walk','train'].includes(leg.mode)||!validTime(leg.depart)||!validTime(leg.arrive)||!Number.isFinite(Number(leg.duration))||Number(leg.duration)<0||Number(leg.duration)>1440||typeof leg.evidence!=='string'||leg.evidence.length>3000||!Array.isArray(leg.revisions)||leg.revisions.length>100)return false;if(leg.mode==='train'&&(!validTime(leg.board)||!validTime(leg.ready)||!Number.isFinite(Number(leg.fare))||Number(leg.fare)<0||Number(leg.fare)>10000))return false;for(const rev of leg.revisions)if(!rev||!validTime(rev.arrive)||typeof rev.evidence!=='string'||rev.evidence.length>3000||!Number.isFinite(Number(rev.duration)))return false;}return true;}
 function place(id){return lesson.places.find(p=>p.id===id);}
 setState();normaliseExtras();normaliseLearning();
 let tab='explore',mapMode='illustrated',zoom=window.innerWidth<560?2.8:1,center=window.innerWidth<560?project(place(state.position).lat,place(state.position).lng):{x:600,y:365},busy=false,currentRoute=null,filter='all',query='',lastFocus=null,tileFailed=false;
@@ -254,7 +254,7 @@ function handleObservationAction(action,b){
   return true;
  }
  if(action==='observationPlan'){
-  book.selected=KQObservation.selection(lesson,book.selected,KQObservation.planned(lesson,state));persist();render();document.querySelector('[data-action="observationPlan"]')?.focus();toast('出発・必須地点・見学プラン・ゴールを追加しました。');return true;
+  book.selected=KQObservation.selection(lesson,book.selected,selectedJourneyPlaces());persist();render();document.querySelector('[data-action="observationPlan"]')?.focus();toast('出発・必須地点・見学プラン・ゴールを追加しました。');return true;
  }
  if(action==='observationToggle'){
   const id=b.dataset.id;if(!place(id))return true;
@@ -316,14 +316,22 @@ async function travel(leg){const route=shortestPath(lesson,leg.from,leg.to,leg.m
 try{for(let i=1;i<route.ids.length;i++){const a=project(place(route.ids[i-1]).lat,place(route.ids[i-1]).lng),b=project(place(route.ids[i]).lat,place(route.ids[i]).lng);if(reduce){player?.setAttribute('transform',`translate(${b.x} ${b.y})`);continue;}await new Promise(resolve=>{const start=performance.now(),ms=leg.mode==='train'?450:600;function tick(now){const t=Math.min((now-start)/ms,1),q=t*t*(3-2*t);player?.setAttribute('transform',`translate(${a.x+(b.x-a.x)*q} ${a.y+(b.y-a.y)*q})`);if(t<1)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick);});}
 state.legs.push(leg);state.position=leg.to;state.time=leg.arrive;state.completed=false;persist();}catch{cancelled=true;state.position=startPosition;toast('移動をやり直してください。');}finally{busy=false;currentRoute=null;render();if(!cancelled)spotModal(leg.to);}}
 function direction(dir){if(busy||tab!=='explore'||$('dialog'))return;const p=project(place(state.position).lat,place(state.position).lng),vector={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];const choices=lesson.edges.filter(e=>e.mode==='walk'&&(e.a===state.position||e.b===state.position)).map(e=>{const id=e.a===state.position?e.b:e.a,v=project(place(id).lat,place(id).lng),dx=v.x-p.x,dy=v.y-p.y;return{id,score:(dx*vector[0]+dy*vector[1])/Math.hypot(dx,dy)};}).filter(c=>c.score>.25).sort((a,b)=>b.score-a.score);if(choices.length)inquiryForm(choices[0].id);else toast('その方向に道はありません。地図の地点を選んでみよう。');}
+function selectedJourneyPlaces(){return KQJourney.orderedPlaces(lesson,state.plan,state.planOrder);}
 function plannerModal(){
- const m=lesson.mission,ids=KQJourney.orderedPlaces(lesson,state.plan),counts=KQJourney.outcomes(state);
- openModal('見学先を選んで、旅の計画をつくる',`<div class="plan-workflow"><div class="plan-steps"><span><b>01</b> 場所を選ぶ</span><span><b>02</b> 予定表をつくる</span><span><b>03</b> 観察カードを用意</span></div>
- <p class="notice">先生の出発・集合地点と必須地点は最初から含みます。ここは見学候補を決めるための画面です。行く順番、実際の道、時間、運賃は資料を見て自分たちで確かめよう。</p>
- <section class="plan-output"><h3>選んだ見学先 <span>${ids.length}か所</span></h3><p class="helper">${ids.map(id=>esc(place(id)?.name||id)).join(' ・ ')}</p>
+ const m=lesson.mission,ids=selectedJourneyPlaces(),counts=KQJourney.outcomes(state);
+ openModal('見学先を選んで、旅の計画をつくる',`<div class="plan-workflow"><div class="plan-steps"><span><b>01</b> 場所と順番を決める</span><span><b>02</b> 予定表をつくる</span><span><b>03</b> 観察カードを用意</span></div>
+ <p class="notice">先生の出発・集合地点と必須地点は最初から含みます。行きたい場所を追加し、上へ・下へで班の見学順を考えよう。実際の道、時間、運賃は資料と先生の指示で確かめてね。</p>
+ <section class="plan-output"><h3>班で考えた見学順 <span>${ids.length}か所</span></h3>
+ <p class="helper">出発・ゴールは固定。必須地点も順番を変えられます。安全な経路や最短ルートを自動判定する機能ではありません。</p>
+ <ol class="plan-order-list" aria-label="班の見学順">${ids.map((id,i)=>{
+  const fixed=i===0||i===ids.length-1,required=m.checkpoints.includes(id),name=place(id)?.name||id;
+  const badge=i===0?'出発':i===ids.length-1?'ゴール':required?'必須地点':'班で追加';
+  return `<li data-plan-place="${esc(id)}" class="${fixed?'plan-order-fixed':''}"><span class="plan-order-number">${i+1}</span><span class="plan-order-name"><small>${badge}</small><b>${esc(name)}</b></span>${fixed?'':`<div class="plan-order-controls"><button type="button" data-action="planOrderMove" data-id="${esc(id)}" data-delta="-1" aria-label="${esc(name)}を上へ" ${i<=1?'disabled':''}>↑ 上へ</button><button type="button" data-action="planOrderMove" data-id="${esc(id)}" data-delta="1" aria-label="${esc(name)}を下へ" ${i>=ids.length-2?'disabled':''}>↓ 下へ</button>${required?'':`<button type="button" data-action="planOrderRemove" data-id="${esc(id)}" aria-label="${esc(name)}を外す">外す</button>`}</div>`}</li>`;
+ }).join('')}</ol>
+ ${counts.schedule?'<p class="notice">見学順を変更しても、作成済みの予定表はそのままです。予定表の行を確認して自分たちで調整しよう。</p>':''}
  <div class="plan-out-actions">${button('planSchedule',counts.schedule?'今の予定表を開く':ids.length*2-1>100?'移動だけの予定表をつくる':'見学・移動の予定表をつくる','primary')}${!counts.schedule&&ids.length*2-1<=100?button('planScheduleCompact','移動だけの下書き',''):''}${button('planObservation','選んだ場所の観察カードをつくる','')}</div>
  <p class="helper">${counts.schedule?'作成済みの予定表は上書きしません。':ids.length*2-1>100?'100行までのため、全地点を含む移動だけの下書きを作ります。必要な行を追加・調整してください。':'見学と移動を別の行にします。出発時刻以外の時刻・所要時間・運賃・交通手段は自分たちで調べ、昼食や休憩も追加しよう。'}　観察カードを追加しても以前の記録は消えません。</p></section>
- <h3>班で追加した場所</h3><div class="route-list">${state.plan.map((id,i)=>`<div><b>${i+1}</b><span>${esc(place(id)?.name||id)}</span><button class="icon-btn" data-action="planUp" data-index="${i}" aria-label="${esc(place(id)?.name||id)}を一つ前へ" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="planRemove" data-index="${i}" aria-label="${esc(place(id)?.name||id)}をプランから外す">×</button></div>`).join('')||'<p class="helper">追加する場所はまだありません。必須地点だけでも予定表を作れます。</p>'}</div>
+
  <h3>気になる場所を追加する</h3><div class="plan-place-grid">${lesson.places.map(p=>{
   const required=p.id===m.start||p.id===m.goal||m.checkpoints.includes(p.id),selected=state.plan.includes(p.id);
   const picture=artSpot(visualPlace(p),'plan-place-art');
@@ -332,20 +340,44 @@ function plannerModal(){
  <div class="field-actions">${button('close','閉じる','small')}</div></div>`,true);
 }
 function handlePlanAction(action,b){
+ if(action==='planOrderMove'){
+  const id=b.dataset.id,order=KQJourney.movedOrder(lesson,state.plan,state.planOrder,id,Number(b.dataset.delta));
+  if(!order)return true;
+  const prior=$('dialog .modal-body')?.scrollTop||0;
+  state.planOrder=order;persist();plannerModal();
+  const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
+  const candidates=Array.from(document.querySelectorAll('[data-action="planOrderMove"]')).filter(el=>el.dataset.id===id&&!el.disabled);
+  (candidates.find(el=>el.dataset.delta===b.dataset.delta)||candidates[0])?.focus({preventScroll:true});
+  return true;
+ }
+ if(action==='planOrderRemove'){
+  const id=b.dataset.id,m=lesson.mission;
+  if(!place(id)||id===m.start||id===m.goal||m.checkpoints.includes(id))return true;
+  const prior=$('dialog .modal-body')?.scrollTop||0;
+  state.plan=state.plan.filter(x=>x!==id);
+  if(Array.isArray(state.planOrder))state.planOrder=state.planOrder.filter(x=>x!==id);
+  persist();plannerModal();
+  const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
+  document.querySelector('[data-action="planSchedule"]')?.focus({preventScroll:true});
+  return true;
+ }
  if(action==='planToggle'){
   const id=b.dataset.id,m=lesson.mission;if(!place(id)||id===m.start||id===m.goal||m.checkpoints.includes(id))return true;
   const prior=$('dialog .modal-body')?.scrollTop||0;
-  state.plan=state.plan.includes(id)?state.plan.filter(x=>x!==id):[...state.plan,id];persist();plannerModal();
+  const removing=state.plan.includes(id);
+  state.plan=removing?state.plan.filter(x=>x!==id):[...state.plan,id];
+  if(removing&&Array.isArray(state.planOrder))state.planOrder=state.planOrder.filter(x=>x!==id);
+  persist();plannerModal();
   const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
   Array.from(document.querySelectorAll('[data-action="planToggle"]')).find(x=>x.dataset.id===id)?.focus({preventScroll:true});
   return true;
  }
  if(action==='planSchedule'||action==='planScheduleCompact'){
-  normaliseExtras();if(!state.schedule.length){const make=action==='planScheduleCompact'?KQJourney.draft:KQJourney.detailedDraft;state.schedule=make(lesson,state.plan,KQS.createRow);persist();}
+  normaliseExtras();if(!state.schedule.length){const make=action==='planScheduleCompact'?KQJourney.draft:KQJourney.detailedDraft;state.schedule=make(lesson,state.plan,KQS.createRow,state.planOrder);persist();}
   closeModal();tab='schedule';render();document.querySelector('.nav-btn.active')?.focus();return true;
  }
  if(action==='planObservation'){
-  const book=observationBook();book.selected=KQObservation.selection(lesson,book.selected,KQJourney.orderedPlaces(lesson,state.plan));persist();
+  const book=observationBook();book.selected=KQObservation.selection(lesson,book.selected,selectedJourneyPlaces());persist();
   closeModal();tab='discover';discoverMode='observations';render();document.querySelector('.discover-mode.selected')?.focus();return true;
  }
  return false;

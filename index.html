@@ -401,6 +401,18 @@
 .plan-workflow .route-list .icon-btn{min-width:48px;height:48px;margin-left:0}
 .plan-workflow .route-list>div{flex-wrap:wrap;gap:8px}
 .plan-workflow .route-list>div span{flex:1;min-width:80px}
+.plan-order-list{list-style:none;display:grid;gap:8px;padding:0;margin:14px 0 18px}
+.plan-order-list>li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #b6c7b9;border-radius:12px;padding:9px;min-width:0}
+.plan-order-list>.plan-order-fixed{background:#e6efe5;border-style:dashed}
+.plan-order-number{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#285344;color:white;font-weight:700;flex-shrink:0}
+.plan-order-name{display:grid;gap:1px;flex:1;min-width:95px;overflow-wrap:anywhere}
+.plan-order-name small{font-size:12px;color:#40584a;font-weight:700}
+.plan-order-name b{font-size:16px;line-height:1.45}
+.plan-order-controls{display:flex;gap:6px;flex-wrap:wrap}
+.plan-order-controls button{min-width:48px;min-height:48px;padding:5px 8px;border:1px solid #63816e;background:#fffefa;color:#285344;border-radius:8px;font-weight:700}
+.plan-order-controls button:not(:disabled):hover{background:#e2eee2}
+.plan-order-controls button:disabled{opacity:.5}
+@media screen and (max-width:560px){.plan-order-controls{flex:1 1 100%}.plan-order-controls button{flex:1 1 auto}.plan-order-name{min-width:0}}
 @media screen and (max-width:1050px){.journey-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media screen and (max-width:560px){
  .journey-lead.has-art{grid-template-columns:minmax(0,1fr)}.journey-lead .journey-panorama{min-height:0;height:110px}
@@ -1224,20 +1236,33 @@ const entries=[
  {id:'observations',title:'観察カードをつくる',description:'見学先で確かめたいことを紙に残す',art:'observation',preview:'見る → 考える → 書く'},
  {id:'fieldbook',title:'旅の発見をまとめる',description:'問い・根拠・考えを手帳にまとめる',art:'notebook',preview:'旅の前 → 中 → 後'}
 ];
-function orderedPlaces(lesson,plan){
- const available=new Set(lesson.places.map(p=>p.id)),m=lesson.mission;
- const middle=[...m.checkpoints,...(Array.isArray(plan)?plan:[])].filter(id=>id!==m.start&&id!==m.goal&&available.has(id));
- return [m.start,...new Set(middle),m.goal].filter(id=>available.has(id));
+// Optional saved order never changes which places are mandatory or the selected candidates.
+function validOrder(lesson,order){
+ if(order===undefined)return true;
+ const available=new Set(lesson.places.map(p=>p.id));
+ return Array.isArray(order)&&order.length<=80&&new Set(order).size===order.length&&order.every(id=>typeof id==='string'&&available.has(id));
 }
-function draft(lesson,plan,createRow){
- const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan);
+function orderedPlaces(lesson,plan,order){
+ const available=new Set(lesson.places.map(p=>p.id)),m=lesson.mission;
+ const middle=[...new Set([...m.checkpoints,...(Array.isArray(plan)?plan:[])].filter(id=>id!==m.start&&id!==m.goal&&available.has(id)))];
+ const allowed=new Set(middle),preferred=Array.isArray(order)?order.filter(id=>allowed.has(id)):[];
+ return [m.start,...new Set([...preferred,...middle]),m.goal].filter(id=>available.has(id));
+}
+function movedOrder(lesson,plan,order,id,delta){
+ const middle=orderedPlaces(lesson,plan,order).slice(1,-1),i=middle.indexOf(id),j=i+delta;
+ if(![-1,1].includes(delta)||i<0||j<0||j>=middle.length)return null;
+ [middle[i],middle[j]]=[middle[j],middle[i]];
+ return middle;
+}
+function draft(lesson,plan,createRow,order){
+ const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan,order);
  return ids.slice(1).map((id,i)=>createRow({start:i===0?lesson.mission.startTime:'',from:names.get(ids[i]),activity:names.get(id),kind:'移動',transport:'',minutes:'',fare:'',end:'',evidence:''}));
 }
 /* The detailed draft separates visits and travel without guessing any duration, route or fee. */
-function detailedDraft(lesson,plan,createRow){
- const ids=orderedPlaces(lesson,plan),names=new Map(lesson.places.map(p=>[p.id,p.name]));
+function detailedDraft(lesson,plan,createRow,order){
+ const ids=orderedPlaces(lesson,plan,order),names=new Map(lesson.places.map(p=>[p.id,p.name]));
  // A schedule supports at most 100 rows. Keep every destination when a custom lesson exceeds the limit.
- if(ids.length*2-1>100)return draft(lesson,plan,createRow);
+ if(ids.length*2-1>100)return draft(lesson,plan,createRow,order);
  const rows=[];
  for(let i=0;i<ids.length;i++){
   const name=names.get(ids[i]);
@@ -1249,7 +1274,7 @@ function detailedDraft(lesson,plan,createRow){
 function outcomes(state){
  return {plan:(state.plan||[]).length,schedule:(state.schedule||[]).length,observations:(state.observationBook?.selected||[]).length};
 }
-root.KQJourney={entries,orderedPlaces,draft,detailedDraft,outcomes};
+root.KQJourney={entries,orderedPlaces,validOrder,movedOrder,draft,detailedDraft,outcomes};
 })(globalThis);
 
 
@@ -4121,7 +4146,7 @@ function saveVisuals(next){if(!KQVisuals.validState(next))throw Error('素材情
 function newState(){return {schema:'kamakura-journal/1',lessonId:lesson.id,lessonHash:hash(JSON.stringify(lesson)),team:'たんけん班',position:lesson.mission.start,time:lesson.mission.startTime,visits:{},notes:{},legs:[],plan:[],reflection:'',totalFare:'',fareReason:'',color:'#7761a0',completed:false,learning:{},schedule:[],tripDate:'',members:'',scheduleNote:'',items:{},expenses:[],cashRemaining:lesson.mission.allowance,fieldbook:{},inquiryNotes:{},observationBook:KQObservation.empty()};}
 function setState(){stateKey='kq:journal:'+lesson.id+':'+hash(JSON.stringify(lesson));state=newState();let raw=null;try{raw=localStorage.getItem(stateKey);if(raw===null)return;const candidate=JSON.parse(raw);if(!validJournal(candidate))throw Error('invalid journal');state=candidate;}catch{if(raw!==null){recoveryKey=stateKey;recoveryRaw=raw;}}}
 function validTime(t){return typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);}
-function validJournal(s){if(!s||!KQFieldbook.valid(s.fieldbook)||!KQInquiry.valid(s.inquiryNotes)||!KQObservation.valid(s.observationBook,lesson)||!validExtras(s)||!validLearning(s)||s.schema!=='kamakura-journal/1'||s.lessonId!==lesson.id||s.lessonHash!==hash(JSON.stringify(lesson))||!place(s.position)||!validTime(s.time)||typeof s.team!=='string'||s.team.length>40||!Array.isArray(s.legs)||s.legs.length>500||!s.visits||typeof s.visits!=='object'||!s.notes||typeof s.notes!=='object'||!Array.isArray(s.plan)||s.plan.some(id=>!place(id))||typeof s.reflection!=='string'||s.reflection.length>10000||!/^#[a-fA-F0-9]{6}$/.test(s.color||''))return false;for(const [id,note]of Object.entries(s.notes))if(!place(id)||typeof note!=='string'||note.length>5000)return false;for(const[id,v]of Object.entries(s.visits))if(!place(id)||!v||!validTime(v.time))return false;for(const leg of s.legs){if(!place(leg.from)||!place(leg.to)||!['walk','train'].includes(leg.mode)||!validTime(leg.depart)||!validTime(leg.arrive)||!Number.isFinite(Number(leg.duration))||Number(leg.duration)<0||Number(leg.duration)>1440||typeof leg.evidence!=='string'||leg.evidence.length>3000||!Array.isArray(leg.revisions)||leg.revisions.length>100)return false;if(leg.mode==='train'&&(!validTime(leg.board)||!validTime(leg.ready)||!Number.isFinite(Number(leg.fare))||Number(leg.fare)<0||Number(leg.fare)>10000))return false;for(const rev of leg.revisions)if(!rev||!validTime(rev.arrive)||typeof rev.evidence!=='string'||rev.evidence.length>3000||!Number.isFinite(Number(rev.duration)))return false;}return true;}
+function validJournal(s){if(!s||!KQJourney.validOrder(lesson,s.planOrder)||!KQFieldbook.valid(s.fieldbook)||!KQInquiry.valid(s.inquiryNotes)||!KQObservation.valid(s.observationBook,lesson)||!validExtras(s)||!validLearning(s)||s.schema!=='kamakura-journal/1'||s.lessonId!==lesson.id||s.lessonHash!==hash(JSON.stringify(lesson))||!place(s.position)||!validTime(s.time)||typeof s.team!=='string'||s.team.length>40||!Array.isArray(s.legs)||s.legs.length>500||!s.visits||typeof s.visits!=='object'||!s.notes||typeof s.notes!=='object'||!Array.isArray(s.plan)||s.plan.some(id=>!place(id))||typeof s.reflection!=='string'||s.reflection.length>10000||!/^#[a-fA-F0-9]{6}$/.test(s.color||''))return false;for(const [id,note]of Object.entries(s.notes))if(!place(id)||typeof note!=='string'||note.length>5000)return false;for(const[id,v]of Object.entries(s.visits))if(!place(id)||!v||!validTime(v.time))return false;for(const leg of s.legs){if(!place(leg.from)||!place(leg.to)||!['walk','train'].includes(leg.mode)||!validTime(leg.depart)||!validTime(leg.arrive)||!Number.isFinite(Number(leg.duration))||Number(leg.duration)<0||Number(leg.duration)>1440||typeof leg.evidence!=='string'||leg.evidence.length>3000||!Array.isArray(leg.revisions)||leg.revisions.length>100)return false;if(leg.mode==='train'&&(!validTime(leg.board)||!validTime(leg.ready)||!Number.isFinite(Number(leg.fare))||Number(leg.fare)<0||Number(leg.fare)>10000))return false;for(const rev of leg.revisions)if(!rev||!validTime(rev.arrive)||typeof rev.evidence!=='string'||rev.evidence.length>3000||!Number.isFinite(Number(rev.duration)))return false;}return true;}
 function place(id){return lesson.places.find(p=>p.id===id);}
 setState();normaliseExtras();normaliseLearning();
 let tab='explore',mapMode='illustrated',zoom=window.innerWidth<560?2.8:1,center=window.innerWidth<560?project(place(state.position).lat,place(state.position).lng):{x:600,y:365},busy=false,currentRoute=null,filter='all',query='',lastFocus=null,tileFailed=false;
@@ -4355,7 +4380,7 @@ function handleObservationAction(action,b){
   return true;
  }
  if(action==='observationPlan'){
-  book.selected=KQObservation.selection(lesson,book.selected,KQObservation.planned(lesson,state));persist();render();document.querySelector('[data-action="observationPlan"]')?.focus();toast('出発・必須地点・見学プラン・ゴールを追加しました。');return true;
+  book.selected=KQObservation.selection(lesson,book.selected,selectedJourneyPlaces());persist();render();document.querySelector('[data-action="observationPlan"]')?.focus();toast('出発・必須地点・見学プラン・ゴールを追加しました。');return true;
  }
  if(action==='observationToggle'){
   const id=b.dataset.id;if(!place(id))return true;
@@ -4417,14 +4442,22 @@ async function travel(leg){const route=shortestPath(lesson,leg.from,leg.to,leg.m
 try{for(let i=1;i<route.ids.length;i++){const a=project(place(route.ids[i-1]).lat,place(route.ids[i-1]).lng),b=project(place(route.ids[i]).lat,place(route.ids[i]).lng);if(reduce){player?.setAttribute('transform',`translate(${b.x} ${b.y})`);continue;}await new Promise(resolve=>{const start=performance.now(),ms=leg.mode==='train'?450:600;function tick(now){const t=Math.min((now-start)/ms,1),q=t*t*(3-2*t);player?.setAttribute('transform',`translate(${a.x+(b.x-a.x)*q} ${a.y+(b.y-a.y)*q})`);if(t<1)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick);});}
 state.legs.push(leg);state.position=leg.to;state.time=leg.arrive;state.completed=false;persist();}catch{cancelled=true;state.position=startPosition;toast('移動をやり直してください。');}finally{busy=false;currentRoute=null;render();if(!cancelled)spotModal(leg.to);}}
 function direction(dir){if(busy||tab!=='explore'||$('dialog'))return;const p=project(place(state.position).lat,place(state.position).lng),vector={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];const choices=lesson.edges.filter(e=>e.mode==='walk'&&(e.a===state.position||e.b===state.position)).map(e=>{const id=e.a===state.position?e.b:e.a,v=project(place(id).lat,place(id).lng),dx=v.x-p.x,dy=v.y-p.y;return{id,score:(dx*vector[0]+dy*vector[1])/Math.hypot(dx,dy)};}).filter(c=>c.score>.25).sort((a,b)=>b.score-a.score);if(choices.length)inquiryForm(choices[0].id);else toast('その方向に道はありません。地図の地点を選んでみよう。');}
+function selectedJourneyPlaces(){return KQJourney.orderedPlaces(lesson,state.plan,state.planOrder);}
 function plannerModal(){
- const m=lesson.mission,ids=KQJourney.orderedPlaces(lesson,state.plan),counts=KQJourney.outcomes(state);
- openModal('見学先を選んで、旅の計画をつくる',`<div class="plan-workflow"><div class="plan-steps"><span><b>01</b> 場所を選ぶ</span><span><b>02</b> 予定表をつくる</span><span><b>03</b> 観察カードを用意</span></div>
- <p class="notice">先生の出発・集合地点と必須地点は最初から含みます。ここは見学候補を決めるための画面です。行く順番、実際の道、時間、運賃は資料を見て自分たちで確かめよう。</p>
- <section class="plan-output"><h3>選んだ見学先 <span>${ids.length}か所</span></h3><p class="helper">${ids.map(id=>esc(place(id)?.name||id)).join(' ・ ')}</p>
+ const m=lesson.mission,ids=selectedJourneyPlaces(),counts=KQJourney.outcomes(state);
+ openModal('見学先を選んで、旅の計画をつくる',`<div class="plan-workflow"><div class="plan-steps"><span><b>01</b> 場所と順番を決める</span><span><b>02</b> 予定表をつくる</span><span><b>03</b> 観察カードを用意</span></div>
+ <p class="notice">先生の出発・集合地点と必須地点は最初から含みます。行きたい場所を追加し、上へ・下へで班の見学順を考えよう。実際の道、時間、運賃は資料と先生の指示で確かめてね。</p>
+ <section class="plan-output"><h3>班で考えた見学順 <span>${ids.length}か所</span></h3>
+ <p class="helper">出発・ゴールは固定。必須地点も順番を変えられます。安全な経路や最短ルートを自動判定する機能ではありません。</p>
+ <ol class="plan-order-list" aria-label="班の見学順">${ids.map((id,i)=>{
+  const fixed=i===0||i===ids.length-1,required=m.checkpoints.includes(id),name=place(id)?.name||id;
+  const badge=i===0?'出発':i===ids.length-1?'ゴール':required?'必須地点':'班で追加';
+  return `<li data-plan-place="${esc(id)}" class="${fixed?'plan-order-fixed':''}"><span class="plan-order-number">${i+1}</span><span class="plan-order-name"><small>${badge}</small><b>${esc(name)}</b></span>${fixed?'':`<div class="plan-order-controls"><button type="button" data-action="planOrderMove" data-id="${esc(id)}" data-delta="-1" aria-label="${esc(name)}を上へ" ${i<=1?'disabled':''}>↑ 上へ</button><button type="button" data-action="planOrderMove" data-id="${esc(id)}" data-delta="1" aria-label="${esc(name)}を下へ" ${i>=ids.length-2?'disabled':''}>↓ 下へ</button>${required?'':`<button type="button" data-action="planOrderRemove" data-id="${esc(id)}" aria-label="${esc(name)}を外す">外す</button>`}</div>`}</li>`;
+ }).join('')}</ol>
+ ${counts.schedule?'<p class="notice">見学順を変更しても、作成済みの予定表はそのままです。予定表の行を確認して自分たちで調整しよう。</p>':''}
  <div class="plan-out-actions">${button('planSchedule',counts.schedule?'今の予定表を開く':ids.length*2-1>100?'移動だけの予定表をつくる':'見学・移動の予定表をつくる','primary')}${!counts.schedule&&ids.length*2-1<=100?button('planScheduleCompact','移動だけの下書き',''):''}${button('planObservation','選んだ場所の観察カードをつくる','')}</div>
  <p class="helper">${counts.schedule?'作成済みの予定表は上書きしません。':ids.length*2-1>100?'100行までのため、全地点を含む移動だけの下書きを作ります。必要な行を追加・調整してください。':'見学と移動を別の行にします。出発時刻以外の時刻・所要時間・運賃・交通手段は自分たちで調べ、昼食や休憩も追加しよう。'}　観察カードを追加しても以前の記録は消えません。</p></section>
- <h3>班で追加した場所</h3><div class="route-list">${state.plan.map((id,i)=>`<div><b>${i+1}</b><span>${esc(place(id)?.name||id)}</span><button class="icon-btn" data-action="planUp" data-index="${i}" aria-label="${esc(place(id)?.name||id)}を一つ前へ" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="planRemove" data-index="${i}" aria-label="${esc(place(id)?.name||id)}をプランから外す">×</button></div>`).join('')||'<p class="helper">追加する場所はまだありません。必須地点だけでも予定表を作れます。</p>'}</div>
+
  <h3>気になる場所を追加する</h3><div class="plan-place-grid">${lesson.places.map(p=>{
   const required=p.id===m.start||p.id===m.goal||m.checkpoints.includes(p.id),selected=state.plan.includes(p.id);
   const picture=artSpot(visualPlace(p),'plan-place-art');
@@ -4433,20 +4466,44 @@ function plannerModal(){
  <div class="field-actions">${button('close','閉じる','small')}</div></div>`,true);
 }
 function handlePlanAction(action,b){
+ if(action==='planOrderMove'){
+  const id=b.dataset.id,order=KQJourney.movedOrder(lesson,state.plan,state.planOrder,id,Number(b.dataset.delta));
+  if(!order)return true;
+  const prior=$('dialog .modal-body')?.scrollTop||0;
+  state.planOrder=order;persist();plannerModal();
+  const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
+  const candidates=Array.from(document.querySelectorAll('[data-action="planOrderMove"]')).filter(el=>el.dataset.id===id&&!el.disabled);
+  (candidates.find(el=>el.dataset.delta===b.dataset.delta)||candidates[0])?.focus({preventScroll:true});
+  return true;
+ }
+ if(action==='planOrderRemove'){
+  const id=b.dataset.id,m=lesson.mission;
+  if(!place(id)||id===m.start||id===m.goal||m.checkpoints.includes(id))return true;
+  const prior=$('dialog .modal-body')?.scrollTop||0;
+  state.plan=state.plan.filter(x=>x!==id);
+  if(Array.isArray(state.planOrder))state.planOrder=state.planOrder.filter(x=>x!==id);
+  persist();plannerModal();
+  const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
+  document.querySelector('[data-action="planSchedule"]')?.focus({preventScroll:true});
+  return true;
+ }
  if(action==='planToggle'){
   const id=b.dataset.id,m=lesson.mission;if(!place(id)||id===m.start||id===m.goal||m.checkpoints.includes(id))return true;
   const prior=$('dialog .modal-body')?.scrollTop||0;
-  state.plan=state.plan.includes(id)?state.plan.filter(x=>x!==id):[...state.plan,id];persist();plannerModal();
+  const removing=state.plan.includes(id);
+  state.plan=removing?state.plan.filter(x=>x!==id):[...state.plan,id];
+  if(removing&&Array.isArray(state.planOrder))state.planOrder=state.planOrder.filter(x=>x!==id);
+  persist();plannerModal();
   const body=$('dialog .modal-body');if(body)body.scrollTop=prior;
   Array.from(document.querySelectorAll('[data-action="planToggle"]')).find(x=>x.dataset.id===id)?.focus({preventScroll:true});
   return true;
  }
  if(action==='planSchedule'||action==='planScheduleCompact'){
-  normaliseExtras();if(!state.schedule.length){const make=action==='planScheduleCompact'?KQJourney.draft:KQJourney.detailedDraft;state.schedule=make(lesson,state.plan,KQS.createRow);persist();}
+  normaliseExtras();if(!state.schedule.length){const make=action==='planScheduleCompact'?KQJourney.draft:KQJourney.detailedDraft;state.schedule=make(lesson,state.plan,KQS.createRow,state.planOrder);persist();}
   closeModal();tab='schedule';render();document.querySelector('.nav-btn.active')?.focus();return true;
  }
  if(action==='planObservation'){
-  const book=observationBook();book.selected=KQObservation.selection(lesson,book.selected,KQJourney.orderedPlaces(lesson,state.plan));persist();
+  const book=observationBook();book.selected=KQObservation.selection(lesson,book.selected,selectedJourneyPlaces());persist();
   closeModal();tab='discover';discoverMode='observations';render();document.querySelector('.discover-mode.selected')?.focus();return true;
  }
  return false;
@@ -4766,7 +4823,7 @@ function learningOverview(p){if(!p.chapters?.length)return '';const progress=KQ.
 function chapterModal(pid,cid){const p=place(pid),chapter=p?.chapters?.find(c=>c.id===cid);if(!chapter)return;normaliseLearning();const record=state.learning[pid]?.[cid];openModal(chapter.title,`<div class="chapter-context"><span class="tag">${esc(p.name)}</span><span class="tag orange">${esc(chapter.kind||'見学の手がかり')}</span></div><p class="chapter-location">${icon('pin')}${esc(chapter.location)}</p><h3>${esc(chapter.title)}</h3><div class="chapter-reading"><p>${esc(chapter.body)}</p>${chapter.detail?`<div class="tip"><b>史料を確かめよう</b><p>${esc(chapter.detail)}</p></div>`:''}</div><div class="question"><small>見て、考えてみよう</small><p>${esc(chapter.question)}</p></div><label class="form-label" for="chapter-note">発見したこと・考えたこと（任意）</label><textarea id="chapter-note" data-learning-note data-place="${pid}" data-chapter="${cid}" maxlength="3000" placeholder="地図や資料から気づいたことを残そう">${esc(record?.note||'')}</textarea><p class="source">資料：<a href="${esc(chapter.source)}" target="_blank" rel="noopener">公式の説明を確かめる ↗</a></p><div class="modal-actions">${button('chapterDone',icon('check')+(record?.done?'学習ずみ・見出しにもどる':'この項目を学習した'),'primary','data-place="'+pid+'" data-chapter="'+cid+'"')}${button('chapterBack','見出しにもどる','','data-place="'+pid+'"')}${record?.done?button('chapterUndo','チェックを外す','small','data-place="'+pid+'" data-chapter="'+cid+'"'):''}</div>`);}
 function chapterTeacherModal(pid,cid=null){const p=place(pid);if(!p?.chapters?.length)return;const c=p.chapters.find(c=>c.id===cid)||p.chapters[0];openModal('境内探検の教材を編集',`<p class="helper">学習項目の文章・問い・参照先を編集できます。漢字の読みを指定するときは<code data-no-ruby>漢字《かんじ》</code>と入力してください。</p><label class="form-label">編集する項目<select data-chapter-select data-place="${pid}">${p.chapters.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label><form data-form="chapterTeacher" data-place="${pid}" data-chapter="${c.id}"><div class="form-grid" style="margin-top:16px"><label class="span2">見出し<input name="title" maxlength="160" value="${esc(c.title)}" required></label><label class="span2">境内の場所<input name="location" maxlength="200" value="${esc(c.location)}" required></label><label class="span2">学習する文章<textarea name="body" maxlength="5000" required>${esc(c.body)}</textarea></label><label class="span2">史料・伝承についての補足<textarea name="detail" maxlength="3000">${esc(c.detail||'')}</textarea></label><label class="span2">考える問い<textarea name="question" maxlength="1000" required>${esc(c.question)}</textarea></label><label class="span2">公式資料のURL<input name="source" type="url" value="${esc(c.source)}" required></label></div><div class="modal-actions"><button class="btn primary" type="submit">項目を保存</button>${button('teacherChapterBack','先生の準備室へ','','data-place="'+pid+'"')}</div></form>`,true);}
 function routesModal(){const routes=lesson.routes||[];openModal('鎌倉駅から切通へ向かうルート',`<h3>昔の道と、今の道をつなごう。</h3><p>鎌倉駅の西側には、銭洗弁財天や源氏山公園、切通へ向かう道があります。山道と街の道の違いを調べ、自分たちで時間を見積もって比べよう。</p><div class="route-course-list">${routes.map(r=>`<article class="route-course"><span class="tag orange">${esc(r.terrain)}</span><h4>${esc(r.title)}</h4><p>${esc(r.intro)}</p><ol class="course-stops">${r.stops.map((id,i)=>`<li><span>${i+1}</span><button type="button" data-action="spot" data-id="${id}">${esc(place(id).name)}</button></li>`).join('')}</ol><div class="question"><small>計画を立てるときの問い</small><p>${esc(r.inquiry)}</p></div><p class="tip">${esc(r.notice)}</p><p class="source">参照：<a href="${esc(r.source)}" target="_blank" rel="noopener">公式の見学コース・地図を開く ↗</a></p>${button('routePlan',icon('map')+'この順番を見学プランにする','small primary','data-id="'+r.id+'"')}</article>`).join('')}</div><p class="helper">見学プランは、この順番に置き換わります。出発・到着時刻は児童が調べて入力します。実際の通行状況や分岐は、旅行前に先生と確かめよう。</p>`,true);}
-function handleLearningAction(a,b){if(a==='chapterOpen')chapterModal(b.dataset.place,b.dataset.chapter);else if(a==='chapterBack')spotModal(b.dataset.place);else if(a==='chapterDone'||a==='chapterUndo'){const pid=b.dataset.place,cid=b.dataset.chapter,p=place(pid);if(!p?.chapters.some(c=>c.id===cid))return true;normaliseLearning();state.learning[pid]=state.learning[pid]||{};const note=$('#chapter-note')?.value||state.learning[pid][cid]?.note||'';state.learning[pid][cid]={done:a==='chapterDone',note};persist();spotModal(pid);const progress=KQ.chapterProgress(lesson,state,pid);toast(a==='chapterDone'?`学習を記録しました。${progress.done} / ${progress.total} 項目`:'チェックを外しました。');}else if(a==='visitForm'){$('dialog form[data-form="visit"]')?.scrollIntoView({behavior:'smooth',block:'center'});}else if(a==='routes')routesModal();else if(a==='routePlan'){const r=lesson.routes.find(r=>r.id===b.dataset.id);if(!r)return true;state.plan=r.stops.slice();persist();closeModal();plannerModal();toast('ルートを見学プランに入れました。時間は自分たちで調べよう。');}else if(a==='teacherChapters')chapterTeacherModal(b.dataset.place);else if(a==='teacherChapterBack')teacherModal('content',b.dataset.place);else return false;return true;}
+function handleLearningAction(a,b){if(a==='chapterOpen')chapterModal(b.dataset.place,b.dataset.chapter);else if(a==='chapterBack')spotModal(b.dataset.place);else if(a==='chapterDone'||a==='chapterUndo'){const pid=b.dataset.place,cid=b.dataset.chapter,p=place(pid);if(!p?.chapters.some(c=>c.id===cid))return true;normaliseLearning();state.learning[pid]=state.learning[pid]||{};const note=$('#chapter-note')?.value||state.learning[pid][cid]?.note||'';state.learning[pid][cid]={done:a==='chapterDone',note};persist();spotModal(pid);const progress=KQ.chapterProgress(lesson,state,pid);toast(a==='chapterDone'?`学習を記録しました。${progress.done} / ${progress.total} 項目`:'チェックを外しました。');}else if(a==='visitForm'){$('dialog form[data-form="visit"]')?.scrollIntoView({behavior:'smooth',block:'center'});}else if(a==='routes')routesModal();else if(a==='routePlan'){const r=lesson.routes.find(r=>r.id===b.dataset.id);if(!r)return true;state.plan=r.stops.slice();delete state.planOrder;persist();closeModal();plannerModal();toast('ルートを見学プランに入れました。時間は自分たちで調べよう。');}else if(a==='teacherChapters')chapterTeacherModal(b.dataset.place);else if(a==='teacherChapterBack')teacherModal('content',b.dataset.place);else return false;return true;}
 function handleLearningSubmit(form,fd){if(form.dataset.form!=='chapterTeacher')return false;const next=JSON.parse(JSON.stringify(lesson)),p=next.places.find(p=>p.id===form.dataset.place),chapter=p?.chapters.find(c=>c.id===form.dataset.chapter);if(!chapter)throw Error('学習項目が見つかりません。');for(const key of ['title','location','body','detail','question','source'])chapter[key]=String(fd.get(key)||'').trim();saveLesson(next,false);chapterTeacherModal(p.id,chapter.id);toast('学習項目を保存しました。');return true;}
 function handleLearningInput(e){const el=e.target;if(!el.hasAttribute('data-learning-note'))return false;normaliseLearning();const pid=el.dataset.place,cid=el.dataset.chapter;if(!place(pid)?.chapters.some(c=>c.id===cid))return true;state.learning[pid]=state.learning[pid]||{};state.learning[pid][cid]={done:state.learning[pid][cid]?.done||false,note:el.value};persist();return true;}
 function handleLearningChange(el){if(!el.hasAttribute('data-chapter-select'))return false;chapterTeacherModal(el.dataset.place,el.value);return true;}
@@ -4788,7 +4845,11 @@ function paymentFields(p){if(!lesson.mission.allowanceMode||state.visits[p.id]||
 function reviewPayment(before,amount,after){return before-amount===after?'':'支払う前のお金・支払額・残金のつながりを、もう一度引き算で確かめよう。';}
 function recordVisitPayment(p,fd){if(!lesson.mission.allowanceMode||state.visits[p.id]||p.fee===null||p.fee===undefined)return;const after=Number(fd.get('visitBalance')),reason=String(fd.get('visitReason')||'').trim();if(fd.get('visitBalance')===null||!reason||after<0||!Number.isFinite(after))throw Error('支払い後の残金と計算の根拠を入力してください。');const hint=reviewPayment(state.cashRemaining,p.fee,after);state.expenses.push({place:p.name,kind:'拝観・入館',amount:p.fee,before:state.cashRemaining,after,reason,review:hint});state.cashRemaining=after;}
 function moneyModal(editIndex=null){normaliseExtras();if(!lesson.mission.allowanceMode){openModal('おこづかいモード',`<p>先生の準備室の「旅の条件」で、おこづかいモードと最初の持ち金を設定できます。各場所の学習用料金は「場所・写真・問い」で設定します。</p>`);return;}const old=editIndex===null?null:state.expenses[editIndex];openModal('お金のノート',`<h3>持ち金を、どう使う？</h3><p>先生が設定した持ち金 <b>${lesson.mission.allowance}円</b> ／ 自分で計算した残金 <b>${state.cashRemaining}円</b></p><p class="helper">拝観・入館・交通・買い物などの支払いを記録しよう。引き算の答えは自動で出しません。</p><form data-form="money" ${editIndex===null?'':'data-index="'+editIndex+'"'}><div class="form-grid"><label>場所・使い道<input name="place" maxlength="200" value="${esc(old?.place||place(state.position).name)}" required></label><label>種類<select name="kind">${['拝観・入館','交通','食事','買い物','その他'].map(k=>`<option ${old?.kind===k?'selected':''}>${k}</option>`).join('')}</select></label><label>支払い前の持ち金（円）<input name="before" type="number" min="0" max="100000" value="${old?.before??state.cashRemaining}" required></label><label>調べた支払額（円）<input name="amount" type="number" min="0" max="100000" value="${old?.amount??''}" required></label><label>自分で計算した残金（円）<input name="after" type="number" min="0" max="100000" value="${old?.after??''}" required></label><label class="span2">どう計算した？<textarea name="reason" maxlength="3000" required>${esc(old?.reason||'')}</textarea></label></div><div class="modal-actions">${button('moneyCheck','引き算を見直すヒント','small')}<button class="btn primary" type="submit">${old?'修正して保存':'支払いを記録する'}</button></div><div id="money-review" role="status"></div></form><h4>支払いの記録</h4>${state.expenses.map((r,i)=>`<div class="journal-entry"><b>${esc(r.place)}</b> <span class="tag">${esc(r.kind)}</span><p>${r.before}円 → 支払い ${r.amount}円 → 計算した残金 ${r.after}円<br>${esc(r.reason)}</p>${r.review?`<p class="tip">${esc(r.review)}</p>`:''}${button('moneyEdit','この計算を修正','small','data-index="'+i+'"')}</div>`).join('')||'<p class="helper">まだ支払いの記録はありません。</p>'}<p class="notice">同じ支払いは1回だけ記録しよう。以前の記録を修正したら、その後の残金も自分で見直します。Excelにはこの記録も含まれます。</p>`,true);}
-function handleExtraAction(a,b){if(a==='schedule'){tab='schedule';render();}else if(a==='collection')collectionModal();else if(a==='money')moneyModal();else if(a==='moneyEdit')moneyModal(Number(b.dataset.index));else if(a==='moneyCheck'){const f=b.closest('form');if(!f.reportValidity())return true;const fd=new FormData(f),hint=reviewPayment(Number(fd.get('before')),Number(fd.get('amount')),Number(fd.get('after')));$('#money-review').innerHTML='<p class="notice">'+esc(hint||'入力した金額同士に大きな食い違いは見つかりませんでした。支払額の資料も確かめよう。')+'</p>';}else if(a==='scheduleAdd'){if(state.schedule.length<100)state.schedule.push(KQS.createRow());persist();render();}else if(a==='scheduleRemove'){state.schedule.splice(Number(b.dataset.index),1);persist();render();}else if(a==='scheduleUp'||a==='scheduleDown'){const i=Number(b.dataset.index),j=i+(a==='scheduleUp'?-1:1);if(j>=0&&j<state.schedule.length)[state.schedule[i],state.schedule[j]]=[state.schedule[j],state.schedule[i]];persist();render();}else if(a==='scheduleCheck'){const notes=KQS.reviewRows(state.schedule);$('#schedule-review').innerHTML='<div class="notice">'+(notes.length?notes.map(esc).join('<br>'):'時刻同士の大きな重なりは見つかりませんでした。見学先・時刻表・集合条件も資料で確かめよう。')+'</div>';}else if(a==='scheduleBuild'){if(state.schedule.length)openModal('予定表のたたき台を作り直す',`<p>予定表の編集内容を、現在の旅の記録から作ったたたき台に置き換えます。必要な予定表は先にExcelで残してください。</p><div class="modal-actions">${button('scheduleXlsx','先にExcelで残す')}${button('scheduleBuildConfirmed','たたき台を作り直す','primary')}</div>`);else{state.schedule=KQS.fromJourney(lesson,state);persist();render();}}else if(a==='scheduleBuildConfirmed'){state.schedule=KQS.fromJourney(lesson,state);persist();closeModal();tab='schedule';render();}else if(a==='scheduleXlsx'){download('kamakura-schedule.xlsx',KQS.xlsx(lesson,state,KQTemplate),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('班の予定表とお金の記録をExcelにまとめました。');}else if(a==='scheduleCsv'){download('kamakura-schedule.csv',KQS.csv(lesson,state),'text/csv;charset=utf-8');toast('Googleスプレッドシートに取り込めるCSVを書き出しました。');}else if(a==='schedulePrint'){closeModal();tab='schedule';render();window.print();}else return false;return true;}
+function scheduleFromCurrentJourney(){
+ if(state.legs.length||state.visits[lesson.mission.start])return KQS.fromJourney(lesson,state);
+ return KQJourney.draft(lesson,state.plan,KQS.createRow,state.planOrder);
+}
+function handleExtraAction(a,b){if(a==='schedule'){tab='schedule';render();}else if(a==='collection')collectionModal();else if(a==='money')moneyModal();else if(a==='moneyEdit')moneyModal(Number(b.dataset.index));else if(a==='moneyCheck'){const f=b.closest('form');if(!f.reportValidity())return true;const fd=new FormData(f),hint=reviewPayment(Number(fd.get('before')),Number(fd.get('amount')),Number(fd.get('after')));$('#money-review').innerHTML='<p class="notice">'+esc(hint||'入力した金額同士に大きな食い違いは見つかりませんでした。支払額の資料も確かめよう。')+'</p>';}else if(a==='scheduleAdd'){if(state.schedule.length<100)state.schedule.push(KQS.createRow());persist();render();}else if(a==='scheduleRemove'){state.schedule.splice(Number(b.dataset.index),1);persist();render();}else if(a==='scheduleUp'||a==='scheduleDown'){const i=Number(b.dataset.index),j=i+(a==='scheduleUp'?-1:1);if(j>=0&&j<state.schedule.length)[state.schedule[i],state.schedule[j]]=[state.schedule[j],state.schedule[i]];persist();render();}else if(a==='scheduleCheck'){const notes=KQS.reviewRows(state.schedule);$('#schedule-review').innerHTML='<div class="notice">'+(notes.length?notes.map(esc).join('<br>'):'時刻同士の大きな重なりは見つかりませんでした。見学先・時刻表・集合条件も資料で確かめよう。')+'</div>';}else if(a==='scheduleBuild'){if(state.schedule.length)openModal('予定表のたたき台を作り直す',`<p>予定表の編集内容を、現在の旅の記録から作ったたたき台に置き換えます。必要な予定表は先にExcelで残してください。</p><div class="modal-actions">${button('scheduleXlsx','先にExcelで残す')}${button('scheduleBuildConfirmed','たたき台を作り直す','primary')}</div>`);else{state.schedule=scheduleFromCurrentJourney();persist();render();}}else if(a==='scheduleBuildConfirmed'){state.schedule=scheduleFromCurrentJourney();persist();closeModal();tab='schedule';render();}else if(a==='scheduleXlsx'){download('kamakura-schedule.xlsx',KQS.xlsx(lesson,state,KQTemplate),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('班の予定表とお金の記録をExcelにまとめました。');}else if(a==='scheduleCsv'){download('kamakura-schedule.csv',KQS.csv(lesson,state),'text/csv;charset=utf-8');toast('Googleスプレッドシートに取り込めるCSVを書き出しました。');}else if(a==='schedulePrint'){closeModal();tab='schedule';render();window.print();}else return false;return true;}
 function handleExtraSubmit(f,fd){if(f.dataset.form!=='money')return false;const record={place:String(fd.get('place')).trim(),kind:fd.get('kind'),before:Number(fd.get('before')),amount:Number(fd.get('amount')),after:Number(fd.get('after')),reason:String(fd.get('reason')).trim()};record.review=reviewPayment(record.before,record.amount,record.after);const index=f.dataset.index===undefined?null:Number(f.dataset.index);if(index===null){if(state.expenses.length>=200)throw Error('支払い記録は200件までです。');state.expenses.push(record);state.cashRemaining=record.after;}else{state.expenses[index]=record;if(index===state.expenses.length-1)state.cashRemaining=record.after;}persist();moneyModal();toast('自分たちのお金の計算を記録しました。');return true;}
 function handleExtraInput(e){const el=e.target;if(el.dataset.meta){state[el.dataset.meta]=el.value;persist();return true;}if(el.dataset.sfield){const r=state.schedule[Number(el.dataset.srow)];if(r){r[el.dataset.sfield]=el.type==='number'&&el.value!==''?Number(el.value):el.value;persist();}return true;}return false;}
 function handleExtraChange(el){if(el.dataset.sfield||el.dataset.meta){handleExtraInput({target:el});return true;}return false;}

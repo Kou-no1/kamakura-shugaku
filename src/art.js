@@ -33,20 +33,33 @@ const entries=[
  {id:'observations',title:'観察カードをつくる',description:'見学先で確かめたいことを紙に残す',art:'observation',preview:'見る → 考える → 書く'},
  {id:'fieldbook',title:'旅の発見をまとめる',description:'問い・根拠・考えを手帳にまとめる',art:'notebook',preview:'旅の前 → 中 → 後'}
 ];
-function orderedPlaces(lesson,plan){
- const available=new Set(lesson.places.map(p=>p.id)),m=lesson.mission;
- const middle=[...m.checkpoints,...(Array.isArray(plan)?plan:[])].filter(id=>id!==m.start&&id!==m.goal&&available.has(id));
- return [m.start,...new Set(middle),m.goal].filter(id=>available.has(id));
+// Optional saved order never changes which places are mandatory or the selected candidates.
+function validOrder(lesson,order){
+ if(order===undefined)return true;
+ const available=new Set(lesson.places.map(p=>p.id));
+ return Array.isArray(order)&&order.length<=80&&new Set(order).size===order.length&&order.every(id=>typeof id==='string'&&available.has(id));
 }
-function draft(lesson,plan,createRow){
- const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan);
+function orderedPlaces(lesson,plan,order){
+ const available=new Set(lesson.places.map(p=>p.id)),m=lesson.mission;
+ const middle=[...new Set([...m.checkpoints,...(Array.isArray(plan)?plan:[])].filter(id=>id!==m.start&&id!==m.goal&&available.has(id)))];
+ const allowed=new Set(middle),preferred=Array.isArray(order)?order.filter(id=>allowed.has(id)):[];
+ return [m.start,...new Set([...preferred,...middle]),m.goal].filter(id=>available.has(id));
+}
+function movedOrder(lesson,plan,order,id,delta){
+ const middle=orderedPlaces(lesson,plan,order).slice(1,-1),i=middle.indexOf(id),j=i+delta;
+ if(![-1,1].includes(delta)||i<0||j<0||j>=middle.length)return null;
+ [middle[i],middle[j]]=[middle[j],middle[i]];
+ return middle;
+}
+function draft(lesson,plan,createRow,order){
+ const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan,order);
  return ids.slice(1).map((id,i)=>createRow({start:i===0?lesson.mission.startTime:'',from:names.get(ids[i]),activity:names.get(id),kind:'移動',transport:'',minutes:'',fare:'',end:'',evidence:''}));
 }
 /* The detailed draft separates visits and travel without guessing any duration, route or fee. */
-function detailedDraft(lesson,plan,createRow){
- const ids=orderedPlaces(lesson,plan),names=new Map(lesson.places.map(p=>[p.id,p.name]));
+function detailedDraft(lesson,plan,createRow,order){
+ const ids=orderedPlaces(lesson,plan,order),names=new Map(lesson.places.map(p=>[p.id,p.name]));
  // A schedule supports at most 100 rows. Keep every destination when a custom lesson exceeds the limit.
- if(ids.length*2-1>100)return draft(lesson,plan,createRow);
+ if(ids.length*2-1>100)return draft(lesson,plan,createRow,order);
  const rows=[];
  for(let i=0;i<ids.length;i++){
   const name=names.get(ids[i]);
@@ -58,5 +71,5 @@ function detailedDraft(lesson,plan,createRow){
 function outcomes(state){
  return {plan:(state.plan||[]).length,schedule:(state.schedule||[]).length,observations:(state.observationBook?.selected||[]).length};
 }
-root.KQJourney={entries,orderedPlaces,draft,detailedDraft,outcomes};
+root.KQJourney={entries,orderedPlaces,validOrder,movedOrder,draft,detailedDraft,outcomes};
 })(globalThis);
