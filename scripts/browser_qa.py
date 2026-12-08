@@ -401,6 +401,76 @@ def decorative_art(browser):
         assert p.locator('#field-question').input_value()==''
     finally:ctx.close()
 
+
+def purpose_cta(browser,width,height):
+    ctx,p,errors=new_page(browser,width,height)
+    try:
+        hero=p.locator('[data-purpose="plan"]')
+        assert hero.count()==1
+        assert p.locator('.journey-shortcut').count()==5
+        assert p.locator('.journey-home .journey-panorama').count()==0
+        bounds=hero.bounding_box()
+        assert bounds['width']>=48 and bounds['height']>=48 and bounds['y']>=0 and bounds['y']+bounds['height']<=height+2,(width,height,bounds)
+        for b in p.locator('.journey-shortcut').all():
+            rect=b.bounding_box()
+            assert rect['width']>=48 and rect['height']>=48
+        check_overflow(p,'purpose home')
+        p.screenshot(path=str(OUT/f'cta-after-{width}x{height}.png'),full_page=True)
+        hero.click()
+        assert p.locator('.plan-workflow').is_visible()
+        optional=p.locator('[data-action="planToggle"][data-id="kencho"]')
+        assert optional.get_attribute('aria-pressed')=='false'
+        optional.click()
+        assert p.locator('[data-action="planToggle"][data-id="kencho"]').get_attribute('aria-pressed')=='true'
+        check_overflow(p,'plan dialog')
+        click(p,'planSchedule')
+        assert p.locator('#schedule').is_visible()
+        activities=p.locator('[data-sfield="activity"]').evaluate_all("els=>els.map(el=>el.value)")
+        assert '建長寺' in activities
+        p.locator('[data-srow="0"][data-sfield="evidence"]').fill('CTA QA 根拠')
+        tab(p,'explore')
+        hero.click()
+        click(p,'planSchedule')
+        assert p.locator('[data-srow="0"][data-sfield="evidence"]').input_value()=='CTA QA 根拠'
+        tab(p,'explore')
+        hero.click()
+        click(p,'planObservation')
+        assert p.locator('#observation-card-kencho').count()==1
+        p.locator('#observation-kencho-fact').fill('CTA QA 観察')
+        tab(p,'explore')
+        click(p,'artDiscover','[data-mode="observations"]')
+        assert p.locator('#observation-kencho-fact').input_value()=='CTA QA 観察'
+        tab(p,'explore')
+        click(p,'journeyFieldbook')
+        assert p.locator('#field-question').is_visible()
+        assert not errors,errors
+    finally:ctx.close()
+
+def cta_art_and_prior(browser):
+    ctx,p,errors=new_page(browser,390,844)
+    try:
+        old=OUT/'legacy-main.html'
+        p.goto(base+'/qa-artifacts/legacy-main.html',wait_until='domcontentloaded')
+        p.screenshot(path=str(OUT/'cta-before-390x844.png'),full_page=True)
+        p.goto(base+'/index.html',wait_until='domcontentloaded')
+        click(p,'teacher')
+        click(p,'artLibrary')
+        pack={'schema':'kamakura-art-pack/1','assets':[{'id':id,'kind':'decorative-ai','title':'QA image','width':1,'height':1,'data':test_png()} for id in ['hero','shrine','samurai','history','observation','notebook']]}
+        p.locator('#art-import').set_input_files({'name':'qa-art.json','mimeType':'application/json','buffer':json.dumps(pack).encode()})
+        p.locator('.journey-art-library figure').first.wait_for()
+        click(p,'close')
+        tab(p,'explore')
+        hero=p.locator('[data-purpose="plan"]')
+        assert hero.bounding_box()['y']+hero.bounding_box()['height']<=844
+        assert p.locator('.journey-shortcut img').count()==5
+        p.screenshot(path=str(OUT/'cta-after-art-390x844.png'),full_page=True)
+        # Simulate a failed decorative image without disabling the actual button.
+        p.locator('.journey-shortcut img').first.evaluate("img=>img.src='data:image/png;base64,invalid'")
+        click(p,'artDiscover','[data-mode="places"]')
+        assert p.locator('#spot-grid').is_visible()
+        assert not errors,errors
+    finally:ctx.close()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
     try:
@@ -413,6 +483,9 @@ with sync_playwright() as pw:
         case('keyboard and selected observation shortcuts',lambda:keyboard_cards(browser))
         case('approved media and offline standalone export',lambda:visual_offline(browser))
         case('decorative art import, screen coverage and offline export',lambda:decorative_art(browser))
+        for width,height in [(320,640),(375,667),(390,844),(768,1024),(1024,768),(1440,900)]:
+            case(f'purpose CTA and plan outcome {width}x{height}',lambda width=width,height=height:purpose_cta(browser,width,height))
+        case('CTA with art and failed image + before screenshot',lambda:cta_art_and_prior(browser))
         case('dynamic notebook and observation PDF',lambda:dynamic_print(browser))
         case('mini pack PDF (6 pages)',lambda:pdf_pages(browser,'mini-pack-draft',6))
         case('teacher pack PDF (14 pages)',lambda:pdf_pages(browser,'teacher-pack-draft',14))

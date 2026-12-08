@@ -21,3 +21,29 @@ function forTheme(p,id){return find(p,({samurai:'samurai',terrain:'terrain',ocea
 function forTab(p,tab){return find(p,({explore:'hero',discover:'hero',journal:'notebook',schedule:'planning',fieldbook:'observation'})[tab])||find(p,'hero');}
 root.KQArt={schema,maxBytes,keys,valid,empty,find,forPlace,forTheme,forTab};
 })(globalThis);
+
+
+/* v2.4 purpose-led journey: derive outcomes from the existing lesson and journal. */
+(function(root){
+'use strict';
+const entries=[
+ {id:'places',title:'見学先を調べる',description:'気になる場所の見どころと問いを探す',art:'shrine',preview:'大仏・神社・江ノ電'},
+ {id:'missions',title:'テーマから問いをつくる',description:'いくつかの場所を比べて、自分の問いを決める',art:'samurai',preview:'比べる → 問い'},
+ {id:'history',title:'昔と今を比べる',description:'年表と史跡をつなげ、時代の変化を調べる',art:'history',preview:'1180 → 1252 → 1333'},
+ {id:'observations',title:'観察カードをつくる',description:'見学先で確かめたいことを紙に残す',art:'observation',preview:'見る → 考える → 書く'},
+ {id:'fieldbook',title:'旅の発見をまとめる',description:'問い・根拠・考えを手帳にまとめる',art:'notebook',preview:'旅の前 → 中 → 後'}
+];
+function orderedPlaces(lesson,plan){
+ const available=new Set(lesson.places.map(p=>p.id)),m=lesson.mission;
+ const middle=[...m.checkpoints,...(Array.isArray(plan)?plan:[])].filter(id=>id!==m.start&&id!==m.goal&&available.has(id));
+ return [m.start,...new Set(middle),m.goal].filter(id=>available.has(id));
+}
+function draft(lesson,plan,createRow){
+ const names=new Map(lesson.places.map(p=>[p.id,p.name])),ids=orderedPlaces(lesson,plan);
+ return ids.slice(1).map((id,i)=>createRow({start:i===0?lesson.mission.startTime:'',from:names.get(ids[i]),activity:names.get(id),kind:'移動',transport:'',minutes:'',fare:'',end:'',evidence:''}));
+}
+function outcomes(state){
+ return {plan:(state.plan||[]).length,schedule:(state.schedule||[]).length,observations:(state.observationBook?.selected||[]).length};
+}
+root.KQJourney={entries,orderedPlaces,draft,outcomes};
+})(globalThis);
