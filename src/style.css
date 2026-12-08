@@ -30,3 +30,287 @@
   .map-heading-start { gap: 8px; }
   .map-heading .map-quiz-entry { padding: 5px 9px; font-size: 12px; }
 }
+
+
+/* Rebuild 2026-12: fieldwork notebook and accessible navigation */
+.topbar .navigation{margin-left:8px;gap:4px;min-width:0}
+.topbar .nav-btn{padding-inline:10px;min-height:44px;color:#526257;white-space:nowrap}
+.topbar .nav-btn.active{color:var(--green);background:#eaf0e4;border-radius:9px 9px 0 0}
+.fieldbook{max-width:1180px;margin-inline:auto}
+.field-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field-actions .btn{min-height:44px;white-space:normal}
+.field-status{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;background:#eef2ea;border:1px solid #d4ded0;border-radius:15px;margin:16px 0}
+.field-status p{margin:4px 0 0;color:#43594d}
+.field-safety{padding:12px 15px;border-left:4px solid #976137;background:#fbf4e8;color:#563d29;border-radius:8px}
+.field-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+.field-stage{min-width:0;border:1px solid #d7ddd4;border-radius:16px;background:white;padding:18px;box-shadow:0 5px 18px #233b3010}
+.field-stage-head{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #e0e4dc}
+.field-stage-head h3,.field-stage-head p{margin:0}
+.field-stage-head h3{font-size:19px}
+.field-stage-head p{color:#47594c}
+.field-num{display:grid;place-items:center;border-radius:12px;width:44px;height:44px;flex:0 0 44px;background:#dce9e2;color:#214a39;font-weight:800;font-size:18px}
+.field-during .field-num{background:#f6e6cf;color:#65431e}
+.field-after .field-num{background:#e6e4f0;color:#4e436d}
+.field-entry{margin-top:18px}
+.field-entry label{font-weight:800;display:block;font-size:15px}
+.field-entry p{font-size:13px;color:#43564b;margin:5px 0 8px}
+.field-entry textarea{width:100%;min-height:104px;padding:10px 12px;border:1px solid #98ab9f;border-radius:10px;color:var(--ink);font-size:16px;resize:vertical;background:#fff}
+.field-hint{display:block;color:#526257;font-size:11px;margin-top:3px}
+.field-guide p{line-height:1.9}
+.teacher-guide-entry{margin-bottom:12px}
+.recovery-panel{margin:8px 0 16px;padding:16px;border:2px solid #9f6b3a;border-radius:12px;background:#fff8ea;color:#563d29}
+.recovery-panel p{margin:5px 0 12px}
+@media(max-width:1120px){
+ .topbar{height:auto;min-height:84px;flex-wrap:wrap;padding:12px 0 0;gap:6px 12px}
+ .topbar .navigation{order:3;width:100%;height:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 0 0;gap:4px}
+ .topbar .nav-btn{justify-content:center;padding:8px 3px;gap:4px;white-space:normal;text-align:center;min-width:0}
+ .topbar .nav-btn.active:after{left:8px;right:8px}
+ .top-tools{margin-left:auto}
+}
+@media(max-width:800px){.field-stages{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .topbar .nav-btn{flex-direction:column;min-height:54px;font-size:10px;line-height:1.35}
+ .field-stage{padding:14px}
+ .field-status{padding:12px}
+ .fieldbook .section-heading{flex-wrap:wrap}
+ .fieldbook .field-actions .btn{flex:1 1 auto}
+}
+@media print{
+ .fieldbook .field-stages{display:block;margin:0}
+ .fieldbook .field-stage{box-shadow:none;border:0;border-radius:0;padding:12px 0}
+ .fieldbook .field-stage+.field-stage{break-before:page}
+ .fieldbook .field-entry{break-inside:avoid;margin-top:14px}
+ .fieldbook .field-answer{min-height:29mm;border:1px solid #777;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;margin-top:5px}
+ .fieldbook .field-num{background:white;color:black;border:1px solid #555}
+ .fieldbook .field-safety{color:black;background:white;border-left-color:#666;font-size:10pt}
+ .fieldbook .field-print-name{margin:10px 0}
+}
+
+/* Theme-led inquiry: clear choices, no newly generated SVG illustrations. */
+.discover-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.discover-mode{border:1px solid #c6d3c7;border-radius:15px;background:#fff;color:#263c30;display:flex;gap:12px;align-items:center;text-align:left;padding:14px;min-height:80px;min-width:0}
+.discover-mode.selected{border:2px solid #285344;background:#eef5ee;padding:13px}
+.discover-mode b,.discover-mode small{display:block}
+.discover-mode b{font-size:17px}.discover-mode small{font-size:12px;color:#40594b}
+.mode-index{font-size:21px;font-weight:800;color:#285344;min-width:38px}
+.discover-count{margin:10px 0;color:#40594b;font-weight:700}
+.place-card .spot-text{display:flex;flex-direction:column;gap:5px}
+.place-card .spot-observation{display:grid;gap:4px;padding:10px 0 0;border-top:1px solid #dbe3d9;margin-top:7px;color:#34483d;font-size:12px;line-height:1.65;text-align:left}
+.spot-observation b{font-size:11px;color:#285344}
+.spot-art,.modal-art,.compare-media{position:relative}
+.art-kind{position:absolute;left:8px;bottom:8px;background:#fff;color:#26382e;border:1px solid #c6d0c6;font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px}
+.observe-callout{margin:14px 0;padding:14px;border-left:4px solid #52765d;background:#f0f4ed;border-radius:8px;color:#2d4537}
+.observe-callout p{margin:4px 0 0}
+.inquiry-intro h3,.inquiry-intro p{margin:0 0 6px}
+.inquiry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
+.inquiry-card,.inquiry-detail{--theme:#44634e;--tint:#eef3e9}
+.inquiry-history{--theme:#865332;--tint:#fbf0e2}
+.inquiry-terrain{--theme:#4a6643;--tint:#edf3e9}
+.inquiry-ocean{--theme:#225c70;--tint:#e9f4f7}
+.inquiry-rail{--theme:#525d76;--tint:#eef1f7}
+.inquiry-town{--theme:#875345;--tint:#f9eeeb}
+.inquiry-plan{--theme:#625084;--tint:#f1edf8}
+.inquiry-card{border:1px solid #cbd4cc;border-top:5px solid var(--theme);background:var(--tint);border-radius:14px;color:#24382c;padding:18px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 16px #263c3010}
+.inquiry-card h3{font-size:20px;margin:0;line-height:1.4}
+.inquiry-card p{font-size:13px;margin:0;line-height:1.75}
+.inquiry-card-top,.inquiry-card-bottom{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--theme);font-weight:700;flex-wrap:wrap}
+.inquiry-card-bottom{margin-top:auto;padding-top:10px;border-top:1px solid #0002}
+.inquiry-number{font-size:25px;font-weight:800;line-height:1}
+.inquiry-hero{margin:15px 0;padding:20px;border-radius:14px;background:var(--tint);border-left:5px solid var(--theme)}
+.inquiry-hero h3{font-size:24px;margin:5px 0}.inquiry-hero p{margin:0;font-size:15px}
+.inquiry-heading{font-size:17px;margin:24px 0 10px}
+.compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.compare-place{background:#fff;border:1px solid #d7dfd4;border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.compare-media{height:106px;background:var(--tint);display:grid;place-items:center;color:var(--theme)}
+.compare-media:has(img){height:155px}
+.compare-media img{width:100%;height:100%;object-fit:cover}
+.compare-kind{font-size:15px;font-weight:800;padding:15px;text-align:center}
+.compare-copy{padding:13px;display:flex;flex:1;flex-direction:column;gap:8px}
+.compare-copy h4,.compare-copy p{margin:0}.compare-copy h4{font-size:16px}
+.compare-copy .field-actions{margin-top:auto}
+.inquiry-hints{padding:15px 18px 15px 38px;background:#f3f6ef;border-radius:12px;line-height:1.9}
+.inquiry-hints li+li{margin-top:8px}
+.inquiry-note{border:1px solid #c6d4c7;padding:18px;border-radius:14px;margin:18px 0;background:#fff}
+.inquiry-note .section-heading{flex-wrap:wrap;gap:10px}
+.inquiry-field{display:grid;gap:6px;margin:14px 0}
+.inquiry-field label{font-weight:800;font-size:15px}
+.inquiry-field textarea{width:100%;font-size:16px;min-height:96px;resize:vertical;border:1px solid #98ab9f;border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+.inquiry-journal-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.inquiry-grid,.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.discover-choice,.inquiry-grid,.compare-grid{grid-template-columns:minmax(0,1fr)}.discover-choice{gap:8px}.discover-mode{min-height:64px;padding:10px}.discover-mode.selected{padding:9px}.inquiry-hero{padding:14px}.inquiry-note{padding:12px}.compare-media{height:66px}.compare-media:has(img){height:150px}}
+@media print{.inquiry-journal .journal-entry{break-inside:avoid}}
+
+/* History guide — data-driven scale and responsive comparison cards. */
+.discover-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+.history-page{max-width:1120px;margin-inline:auto;color:#24392e}
+.history-hero{padding:24px;background:#f7efe1;border:1px solid #e1d2b9;border-left:5px solid #825534;border-radius:16px}
+.history-hero h3{font-size:clamp(21px,3.4vw,30px);margin:4px 0 8px;color:#583822}
+.history-hero p{margin:0 0 15px;font-size:15px;line-height:1.85}
+.history-options{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.history-options .btn{min-height:44px;white-space:normal}
+.history-section{margin:28px 0;scroll-margin-top:12px}
+.history-section h3,.history-game h3{font-size:22px;margin:0 0 8px}
+.history-note{border:1px solid #d8d4c8;border-radius:9px;background:#fbfaf6;padding:12px 15px;color:#4c493f}
+.history-timeline{padding:0;list-style:none;margin:20px 0;display:grid;gap:12px}
+.history-event{display:grid;grid-template-columns:112px minmax(0,1fr);gap:15px}
+.history-year{border-right:3px solid #c4aa8a;padding:12px 15px 10px 0;text-align:right;color:#714b2f;font-weight:700}
+.history-year b{display:block;font-size:clamp(22px,4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.history-event article,.history-comparison{background:#fff;border:1px solid #d9ded5;border-radius:13px;padding:17px;min-width:0}
+.history-event h4,.history-comparison h4{font-size:18px;margin:3px 0 8px}
+.history-event p,.history-comparison p{margin:5px 0 11px;line-height:1.8}
+.history-sources{font-size:11px;margin:9px 0;overflow-wrap:anywhere}
+.history-sources a{color:#285344;text-decoration:underline;text-underline-offset:2px}
+.history-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.history-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
+.history-pair>div{padding:13px;background:#f7efe1;border-radius:9px;min-width:0}
+.history-pair>div+div{background:#eaf2ed}.history-pair p{font-size:13px;margin:6px 0 0}
+.history-question{border-left:3px solid #825534;padding-left:10px;font-weight:700;color:#523b2a}
+.history-scale{background:#f4f6f0;border-radius:9px;padding:12px;margin:12px 0}
+.history-scale h4{font-size:15px}.height-bars{display:grid;gap:12px;margin:13px 0}
+.height-row>div:first-child{display:flex;justify-content:space-between;gap:6px}
+.height-row b{font-size:12px}.height-track{height:18px;background:#fff;border:1px solid #bcc9bf;border-radius:4px;overflow:hidden}
+.height-fill{display:block;height:100%;background:#486c59}.height-fill.person{background:#976137}
+.history-game{margin:25px 0;padding:19px;border:1px solid #c6d3c8;border-radius:14px;background:#f3f6ef}
+.history-picks{display:grid;gap:7px;margin:12px 0}
+.history-pick{display:flex;gap:10px;padding:9px 11px;border:1px solid #d1d9ce;border-radius:8px;background:#fff}
+.history-pick b{min-width:25px;color:#285344}
+.history-feedback:not(:empty){padding:10px 12px;background:#fff;border-left:4px solid #486c59;border-radius:5px}
+@media(max-width:800px){.history-comparisons{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.discover-choice{grid-template-columns:minmax(0,1fr)}.history-hero{padding:14px}.history-event{grid-template-columns:66px minmax(0,1fr);gap:9px}.history-year{padding:10px 7px 0 0}.history-event article,.history-comparison{padding:12px}.history-pair{grid-template-columns:minmax(0,1fr)}.history-game{padding:12px}.history-options .btn{flex:1 1 45%}}
+@media print{.history-event,.history-comparison{break-inside:avoid}.history-comparisons{display:block}.history-comparison{margin-bottom:12px}.history-hero,.history-pair>div,.history-scale{background:white;color:black}}
+
+/* Phase 4: accessible observation gallery, explicitly labelled media, teacher lesson guide. */
+.media-gallery{border:1px solid #d3ddd1;border-radius:14px;padding:12px;margin-bottom:18px;background:#f4f7f2}
+.media-gallery-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;color:#285344;font-size:13px}
+.media-view{background:#e9eee8;border-radius:8px;overflow:auto;height:clamp(180px,40vh,380px);display:grid;place-items:center}
+.media-view img{display:block;width:100%;height:100%;object-fit:contain}
+.media-view.zoomed{display:block}.media-view.zoomed img{width:200%;height:auto;max-width:none}
+.media-toolbar,.media-edit-list{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.media-toolbar .btn,.media-edit-list .btn{min-height:44px}
+.media-caption,.media-credit{margin:6px 0;color:#40594b;overflow-wrap:anywhere}.media-credit{font-size:11px}
+.media-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.media-thumbs button{background:#fff;border:1px solid #b6c7b9;border-radius:8px;padding:4px;min-width:0;color:#253d35}
+.media-thumbs button[aria-pressed=true]{border:2px solid #285344;background:#e4efe5;padding:3px}
+.media-thumbs img{display:block;width:100%;height:60px;object-fit:contain}
+.media-thumbs span{display:block;font-size:10px;line-height:1.5}
+.teacher-photo-kind{position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:#fff;color:#253d35;font-size:10px}
+.media-meta-preview{display:block;max-width:100%;height:160px;object-fit:contain;margin:8px auto}
+.media-kind-options{border:1px solid #c6d3c7;border-radius:10px;padding:10px;margin:14px 0}
+.media-kind-options label,.teacher-checklist label{display:flex;gap:10px;align-items:center;padding:10px;min-height:44px;cursor:pointer}
+.media-kind-options input,.teacher-checklist input{width:20px;height:20px;flex:0 0 20px}
+.teacher-lessons{display:grid;gap:10px;margin:15px 0}
+.teacher-lessons details{border:1px solid #c6d3c7;background:white;border-radius:10px;padding:12px}
+.teacher-lessons summary{font-weight:800;cursor:pointer;padding:5px;min-height:44px}
+.teacher-lessons table{border-collapse:collapse;width:100%;table-layout:fixed}
+.teacher-lessons td,.teacher-lessons th{border:1px solid #d7e0d6;padding:7px;overflow-wrap:anywhere;text-align:left}
+.teacher-lessons th:first-child{width:16%}.teacher-lessons th:nth-child(2){width:23%}
+.teacher-checklist{background:#f4f7f2;border-radius:10px;padding:6px 10px;margin:12px 0}
+.teacher-checklist label+label{border-top:1px solid #d7e0d6}
+.teacher-pack{border:1px solid #c6d3c7;border-left:4px solid #285344;background:#f7f8f4;padding:15px;border-radius:10px;margin:15px 0}
+@media(max-width:560px){.media-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.media-toolbar .btn{flex:1 1 auto}.media-gallery{padding:9px}.teacher-lessons td,.teacher-lessons th{font-size:11px;padding:4px}}
+
+/* Phase 5: visual evidence and clearly marked speculative reconstructions. */
+.historical-visuals{display:grid;gap:12px;margin:12px 0}
+.historical-figure{margin:0;border:1px solid #d0c2a8;border-radius:12px;background:#fcfaf4;overflow:hidden}
+.historical-label{padding:7px 10px;background:#f0e6d1;color:#583b25;font-size:12px;font-weight:700}
+.historical-figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#2b2924}
+.historical-figure figcaption{padding:12px}.historical-figure figcaption p{margin:5px 0;font-size:12px}
+.visual-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.visual-library-grid article{min-width:0;border:1px solid #d4dcd0;border-radius:12px;overflow:hidden;background:#fff}
+.visual-library-grid article>img{width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;display:block;background:#302f29}
+.visual-library-copy{padding:12px}.visual-library-copy h3{font-size:15px;margin:5px 0}.visual-library-copy p{overflow-wrap:anywhere}.visual-library-copy small{color:#805331;font-weight:700}
+@media(max-width:560px){.visual-library-grid{grid-template-columns:minmax(0,1fr)}}
+@media print{.historical-figure{break-inside:avoid}.historical-figure img{max-height:70mm}}
+
+/* Field missions — quiet, readable cards and paper-friendly observation notes. */
+.discover-choice{grid-template-columns:repeat(4,minmax(0,1fr))}
+.observation-page{max-width:1100px;margin-inline:auto}
+.observation-hero{padding:22px;border:1px solid #ccd8cf;border-left:5px solid #486c59;border-radius:16px;background:#eff4ec;color:#253d35}
+.observation-hero h3{font-size:clamp(20px,3vw,29px);margin:4px 0 8px;line-height:1.4}
+.observation-hero p{margin:8px 0;line-height:1.8}
+.observation-warning{padding:10px 12px;border:1px solid #c8ad88;border-radius:8px;background:#fffaf0;color:#5d432c;font-size:13px}
+.observation-select,.observation-cards{margin:24px 0}
+.observation-select .section-heading,.observation-cards .section-heading{flex-wrap:wrap}
+.observation-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.observation-option{display:flex;align-items:center;gap:9px;border:1px solid #bac9bf;background:#fff;color:#263c30;padding:11px;text-align:left;border-radius:10px;min-height:58px;min-width:0;overflow-wrap:anywhere}
+.observation-option b,.observation-option small{display:block;line-height:1.55}
+.observation-option small{color:#46594d;font-size:11px}
+.observation-option[aria-pressed="true"]{border:2px solid #486c59;background:#eaf2e8;padding:10px}
+.observation-check{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid #81988a;border-radius:6px;color:#285344;background:#fff;font-weight:800;font-size:15px}
+.observation-option[aria-pressed="true"] .observation-check{background:#285344;color:white}
+.observation-card{padding:20px;margin:15px 0;border:1px solid #cbd6ce;border-radius:14px;background:#fff;scroll-margin-top:12px}
+.observation-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:2px solid #dce5da;padding-bottom:10px}
+.observation-card-head h4{font-size:21px;margin:3px 0 0}.observation-card-head small{color:#486c59;font-weight:700}
+.observation-card-count{color:#285344;font-size:12px;font-weight:700;white-space:nowrap}
+.observation-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
+.observation-prompts>div{background:#f2f5ee;padding:13px;border-radius:10px}
+.observation-prompts>div+div{background:#f8f1e6}
+.observation-prompts p{margin:6px 0 0;line-height:1.7}
+.observation-question{border-left:3px solid #976137;padding-left:10px}
+.observation-source{font-size:12px;overflow-wrap:anywhere}
+.observation-records{display:grid;gap:14px;margin-top:16px}
+.observation-field label{display:block;font-size:15px;font-weight:800}
+.observation-field p{margin:4px 0;font-size:13px;color:#46594d}
+.observation-field textarea{box-sizing:border-box;width:100%;min-height:90px;font-size:16px;padding:10px;border:1px solid #a4b6aa;border-radius:9px;resize:vertical;background:white;color:var(--ink)}
+@media(max-width:1050px){.discover-choice,.observation-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.discover-choice{grid-template-columns:minmax(0,1fr)}.observation-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.observation-option{padding:8px;gap:6px}.observation-option[aria-pressed="true"]{padding:7px}.observation-card,.observation-hero{padding:13px}.observation-prompts{grid-template-columns:minmax(0,1fr)}.observation-card-head h4{font-size:18px}}
+@media print{
+ .observation-hero{background:white;border:0;padding:0}.observation-hero>p:not(.observation-warning){display:none}
+ .observation-warning{background:white;color:black;border-color:#555;font-size:10pt}
+ .observation-card{border:0;box-shadow:none;padding:0;margin:0 0 12mm;border-radius:0;break-before:page}
+ .observation-card:first-of-type{break-before:auto}
+ .observation-card-head{break-after:avoid}
+ .observation-prompts>div{background:white!important;border:1px solid #777}
+ .observation-field{break-inside:avoid}
+ .observation-answer{min-height:27mm;border:1px solid #777;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .observation-source a{color:black}
+ .observation-journal .journal-entry{break-inside:avoid}
+}
+
+/* Phase 7 — small-screen inputs, no unnecessary horizontal document scrolling. */
+@media screen and (max-width:900px){
+ .intro{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .intro .team{display:flex;gap:8px;align-items:center}
+ .intro .team input{font-size:16px;width:min(180px,48vw);min-height:40px}
+ .intro .team .avatar-swatch{display:none}
+ .intro>div:first-child{min-width:0}
+ .section-panel,.map-panel,.sidebar,.side-card{min-width:0}
+ .section-heading .modal-actions,.section-heading .field-actions{flex-wrap:wrap;max-width:100%}
+}
+@media screen and (max-width:560px){
+ .topbar .nav-btn{min-height:56px;overflow-wrap:anywhere}
+ .intro .team{width:100%}
+ .intro .team>div:last-child{display:flex;align-items:center;gap:10px}
+ .intro .team input{width:min(180px,52vw)}
+ .schedule-table tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .schedule-table td{min-width:0}
+ .schedule-table input[type=time],.schedule-table input[type=number],.schedule-table td:nth-child(5) input,.schedule-table td:last-child input{min-width:0;max-width:100%;width:100%}
+ .schedule-table select{min-width:0;max-width:100%}
+ .map-heading-start,.travel-bar,.path-note{min-width:0;flex-wrap:wrap}
+ .map-link-actions{flex-wrap:wrap}
+ .field-entry textarea,.observation-field textarea{font-size:16px}
+}
+@media screen and (max-width:360px){
+ .shell{padding-left:8px;padding-right:8px}
+ .section-panel{padding:12px}
+ .observation-picker{grid-template-columns:minmax(0,1fr)}
+ .spot-grid{grid-template-columns:minmax(0,1fr)}
+ .schedule-table tr{padding:9px;gap:6px}
+}
+
+/* Phase 8: direct access to selected field cards, accessible dialog focus and paper labels. */
+.observation-jumps{padding:12px 14px;margin:16px 0;border:1px solid #c5d4c8;border-radius:12px;background:#f2f6f1}
+.observation-jumps h4{font-size:14px;margin:0 0 8px;color:#285344}
+.observation-jumps>div{display:flex;gap:8px;flex-wrap:wrap}
+.observation-jumps .btn{min-height:44px;white-space:normal;max-width:100%}
+#observation-picker-area{scroll-margin-top:12px}
+@media screen and (max-width:560px){.observation-jumps>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.observation-jumps .btn{min-width:0;justify-content:center}}
+@media print{
+ .observation-card-name{font-size:10pt;margin:6px 0}
+ .observation-page .observation-card{margin-bottom:0}
+ .observation-page .observation-prompts{margin:8px 0;gap:6px}
+ .observation-page .observation-prompts>div{padding:7px}
+ .observation-page .observation-records{gap:8px;margin-top:8px}
+ .observation-page .observation-answer{min-height:23mm;padding:6px}
+ .observation-page .observation-field p{font-size:10pt}
+}

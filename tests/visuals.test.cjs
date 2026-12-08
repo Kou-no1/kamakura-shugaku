@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+require('../src/core.js');require('../src/visuals.js');
+const V=globalThis.KQVisuals;
+const asset=(id='kq-his-buddha-01')=>({id,placeId:'daibutsu',comparisonId:'buddha',kind:'reconstruction',title:'推定図',caption:'当時の構造は推定。',credit:'GPT Images',source:'https://www.kotoku-in.jp/history.html',sourceCheckedAt:'2026-12-07',reviewStatus:'draft',licenseStatus:'unchecked',originalWidth:1536,originalHeight:1024,webWidth:1536,webHeight:1024,data:'data:image/webp;base64,AAAA'});
+const pack=(...assets)=>({schema:V.schema,assets});
+test('素材パックは安定IDと出典・寸法・推定区分を検証',()=>{assert.equal(V.validPack(pack(asset())),true);assert.equal(V.validPack(pack({...asset(),data:'data:image/svg+xml;base64,AAAA'})),false);assert.equal(V.validPack(pack({...asset(),source:'javascript:alert(1)'})),false);assert.equal(V.validPack(pack({...asset(),webWidth:2000})),false);assert.equal(V.validPack(pack(asset(),asset())),false);});
+test('取り込みだけでは児童画面に表示されない',()=>{const s=V.merge(V.empty(),pack(asset()));assert.equal(s.pack.assets.length,1);assert.deepEqual(V.forPlace(s,'daibutsu'),[]);});
+test('先生の明示的な選択で対応地点・比較に表示する',()=>{const s=V.approve(V.merge(V.empty(),pack(asset())),asset().id,true);assert.equal(V.forPlace(s,'daibutsu').length,1);assert.equal(V.forComparison(s,'buddha').length,1);assert.equal(V.forPlace(s,'hachiman').length,0);});
+test('素材を再取り込みした場合は再確認を要求する',()=>{const a=asset(),s=V.approve(V.merge(V.empty(),pack(a)),a.id,true),n=V.merge(s,pack({...a,caption:'新しい説明'}));assert.equal(n.enabled.length,0);assert.equal(n.pack.assets[0].caption,'新しい説明');});
+test('配布用HTMLには確認済み素材だけを含める',()=>{const a=asset(),b=asset('kq-his-buddha-02');const s=V.approve(V.merge(V.empty(),pack(a,b)),a.id,true),d=V.distributed(s);assert.equal(d.pack.assets.length,1);assert.equal(d.pack.assets[0].id,a.id);assert.equal(V.validState(d),true);});
+test('既存写真とメタデータを変更せず、復元画を追加表示する',()=>{const a=asset(),p={id:'daibutsu',photos:['data:image/png;base64,AAAA']},before=JSON.stringify(p),s=V.approve(V.merge(V.empty(),pack(a)),a.id,true),n=V.augment(p,s);assert.equal(JSON.stringify(p),before);assert.equal(n.photos.length,2);assert.equal(n.photoMeta[0].kind,'unknown');assert.equal(n.photoMeta[1].kind,'reconstruction');});
+test('削除・非表示は素材と表示IDを同期する',()=>{const a=asset(),s=V.approve(V.merge(V.empty(),pack(a)),a.id,true);assert.equal(V.approve(s,a.id,false).enabled.length,0);assert.deepEqual(V.remove(s,a.id),V.empty());});
+test('不正な表示ID・過剰な素材数を拒否',()=>{assert.equal(V.validState({...V.empty(),enabled:['absent']}),false);assert.equal(V.validPack(pack(...Array.from({length:25},(_,i)=>asset('id-'+i)))),false);});

@@ -1,0 +1,69 @@
+name: Verify learning app
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['rebuild/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build standalone HTML
+        run: python3 scripts/build.py
+      - name: Check generated HTML matches committed distribution
+        run: git diff --exit-code -- index.html
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs
+      - name: Confirm teacher package is generated from the same source
+        run: |
+          node -e "require('./src/history.js'); require('./src/teacher.js'); const fs=require('node:fs'); require('node:assert/strict').equal(KQTeacher.packHTML(),fs.readFileSync('docs/teacher-pack-draft.html','utf8'));"
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium test runtime and Japanese fonts
+        run: |
+          python3 -m pip install --user playwright==1.58.0
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk poppler-utils
+      - name: Prepare immutable previous-main fixture for upgrade QA
+        run: |
+          mkdir -p qa-artifacts
+          git fetch --no-tags --depth=1 origin 98d65a195631b4a45eaec01ce72d12632c5ed973
+          git show 98d65a195631b4a45eaec01ce72d12632c5ed973:index.html > qa-artifacts/legacy-main.html
+      - name: Run headless browser and A4 print QA
+        run: python3 scripts/browser_qa.py
+      - name: Archive screenshots, rendered PDF pages and QA results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-print-qa
+          path: qa-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+  package-candidate:
+    needs: [regression, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build free static site
+        run: python3 scripts/build.py
+      - name: Create and verify release candidate archive
+        run: python3 scripts/package_release.py
+      - name: Archive candidate (not deployed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamakura-free-app-release-candidate
+          path: outputs/release/
+          if-no-files-found: error
+          retention-days: 30
