@@ -40,6 +40,9 @@ def new_page(browser,width=1440,height=900):
     page.locator('.nav-btn').first.wait_for()
     return ctx,page,errors
 
+def plain(locator):
+    return locator.evaluate("el => {const copy=el.cloneNode(true);copy.querySelectorAll('rt,rp').forEach(n=>n.remove());return copy.textContent}")
+
 def act(page,name,extra=''):
     return page.locator('[data-action="'+name+'"]'+extra).first
 def click(page,name,extra=''):
@@ -88,7 +91,7 @@ def record_roundtrip(browser):
     try:
         tab(p,'fieldbook')
         p.locator('#field-question').fill('鎌倉の道を調べる')
-        assert p.locator('#field-print-question').text_content()=='鎌倉の道を調べる'
+        assert plain(p.locator('#field-print-question'))=='鎌倉の道を調べる'
         mode(p,'observations')
         click(p,'observationToggle','[data-id="daibutsu"]')
         p.locator('#observation-daibutsu-fact').fill('資料で高さを確認した')
@@ -107,9 +110,12 @@ def record_roundtrip(browser):
         assert record['fieldbook']['question']=='鎌倉の道を調べる'
         assert record['observationBook']['notes']['daibutsu']['fact']=='資料で高さを確認した'
         assert record['schema']=='kamakura-journal/1'
-        # Clear journal only, then import exported learning data back.
-        p.evaluate("""() => Object.keys(localStorage).filter(k=>k.startsWith('kq:journal:')).forEach(k=>localStorage.removeItem(k))""")
-        p.reload(wait_until='domcontentloaded')
+        # Import in a fresh context: the original page persists on unload.
+        assert not errors,errors
+        ctx.close()
+        ctx,p,errors=new_page(browser,390,844)
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()==''
         tab(p,'journal')
         p.locator('#journal-import').set_input_files(str(path))
         p.wait_for_function("""() => Object.keys(localStorage).some(k=>k.startsWith('kq:journal:')&&JSON.parse(localStorage.getItem(k)).fieldbook?.question==='鎌倉の道を調べる')""")
@@ -125,13 +131,14 @@ def protect_corrupt(browser):
         p.locator('#field-question').fill('保存テスト')
         key=p.evaluate("() => Object.keys(localStorage).find(k=>k.startsWith('kq:journal:'))")
         assert key
-        p.evaluate("(k)=>localStorage.setItem(k,'{broken')",key)
-        # Do not trigger old page beforeunload persistence when injecting corruption.
         ctx.close()
-        ctx,p,errors=new_page(browser)
-        p.evaluate("(k)=>localStorage.setItem(k,'{broken')",key)
-        p.goto('about:blank') # old page persists, so inject in new document via init script instead.
+        ctx=browser.new_context(viewport={'width':1440,'height':900},accept_downloads=True)
+        ctx.route('**/*',route_local)
         ctx.add_init_script("if(location.origin.startsWith('http://127.0.0.1:'))localStorage.setItem("+json.dumps(key)+",' {broken');")
+        p=ctx.new_page()
+        p.set_default_timeout(12000)
+        errors=[]
+        p.on('pageerror',lambda exc:errors.append(str(exc)))
         p.goto(base+'/index.html',wait_until='domcontentloaded')
         assert p.locator('.recovery-panel').is_visible()
         tab(p,'fieldbook')
@@ -150,7 +157,7 @@ def history_quiz(browser):
         for eid in ['h1192','h1252','h1333','h1902']:
             click(p,'historyPick','[data-id="'+eid+'"]')
         click(p,'historyCheck')
-        assert '正しい順番' in p.locator('#history-feedback').text_content()
+        assert '正しい順番' in plain(p.locator('#history-feedback'))
         click(p,'historyUse','[data-id="buddha"]')
         assert p.locator('#field-question').input_value()
         tab(p,'explore')
