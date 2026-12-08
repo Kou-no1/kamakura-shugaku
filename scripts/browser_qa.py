@@ -1,0 +1,201 @@
+"""Chromium smoke checks and print artifacts; no real student data or external services."""
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+import threading, json, subprocess, re, traceback
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/'qa-artifacts'
+OUT.mkdir(exist_ok=True)
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base=f'http://127.0.0.1:{server.server_port}'
+results=[]
+def case(name,fn):
+    try:
+        fn()
+        results.append({'name':name,'status':'pass'})
+        print('PASS',name,flush=True)
+    except Exception as exc:
+        results.append({'name':name,'status':'fail','error':str(exc)})
+        print('FAIL',name,flush=True)
+        traceback.print_exc()
+
+def route_local(route):
+    if route.request.url.startswith((base+'/', 'data:', 'blob:')):
+        route.continue_()
+    else:
+        route.abort()
+
+def new_page(browser,width=1440,height=900):
+    ctx=browser.new_context(viewport={'width':width,'height':height},accept_downloads=True,reduced_motion='reduce')
+    ctx.route('**/*',route_local)
+    page=ctx.new_page()
+    page.set_default_timeout(12000)
+    errors=[]
+    page.on('pageerror',lambda exc:errors.append(str(exc)))
+    page.on('dialog',lambda dialog:dialog.accept())
+    page.goto(base+'/index.html',wait_until='domcontentloaded')
+    page.locator('.nav-btn').first.wait_for()
+    return ctx,page,errors
+
+def act(page,name,extra=''):
+    return page.locator('[data-action="'+name+'"]'+extra).first
+def click(page,name,extra=''):
+    act(page,name,extra).click()
+def tab(page,name):
+    click(page,'tab','[data-tab="'+name+'"].nav-btn')
+def mode(page,name):
+    tab(page,'discover')
+    click(page,'discoverMode','[data-mode="'+name+'"]')
+def check_overflow(page,label):
+    dims=page.evaluate('''() => ({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})''')
+    assert dims['scroll']<=dims['viewport']+3,(label,dims)
+def download(page,name,extra=''):
+    with page.expect_download() as info:
+        click(page,name,extra)
+    d=info.value
+    path=OUT/d.suggested_filename
+    d.save_as(path)
+    return path
+
+def widths(browser,width):
+    ctx,p,errors=new_page(browser,width,900)
+    try:
+        check_overflow(p,'map')
+        assert p.locator('.nav-btn').count()==5
+        assert p.locator('#world-map').is_visible()
+        p.screenshot(path=str(OUT/f'{width}-map.png'),full_page=True)
+        for m in ['places','missions','history','observations']:
+            mode(p,m)
+            assert p.locator('.discover-mode.selected').get_attribute('data-mode')==m
+            check_overflow(p,m)
+        p.screenshot(path=str(OUT/f'{width}-observations.png'),full_page=True)
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').is_visible()
+        check_overflow(p,'fieldbook')
+        tab(p,'schedule')
+        click(p,'scheduleAdd')
+        assert p.locator('[data-srow="0"][data-sfield="start"]').is_visible()
+        check_overflow(p,'schedule')
+        p.screenshot(path=str(OUT/f'{width}-schedule.png'),full_page=True)
+        assert not errors,errors
+    finally:ctx.close()
+
+def record_roundtrip(browser):
+    ctx,p,errors=new_page(browser,390,844)
+    try:
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('鎌倉の道を調べる')
+        assert p.locator('#field-print-question').text_content()=='鎌倉の道を調べる'
+        mode(p,'observations')
+        click(p,'observationToggle','[data-id="daibutsu"]')
+        p.locator('#observation-daibutsu-fact').fill('資料で高さを確認した')
+        click(p,'observationToggle','[data-id="daibutsu"]')
+        assert p.locator('#observation-daibutsu-fact').count()==0
+        click(p,'observationToggle','[data-id="daibutsu"]')
+        assert p.locator('#observation-daibutsu-fact').input_value()=='資料で高さを確認した'
+        p.reload(wait_until='domcontentloaded')
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()=='鎌倉の道を調べる'
+        mode(p,'observations')
+        assert p.locator('#observation-daibutsu-fact').input_value()=='資料で高さを確認した'
+        tab(p,'journal')
+        path=download(p,'journalExport')
+        record=json.loads(path.read_text())
+        assert record['fieldbook']['question']=='鎌倉の道を調べる'
+        assert record['observationBook']['notes']['daibutsu']['fact']=='資料で高さを確認した'
+        assert record['schema']=='kamakura-journal/1'
+        # Clear journal only, then import exported learning data back.
+        p.evaluate("""() => Object.keys(localStorage).filter(k=>k.startsWith('kq:journal:')).forEach(k=>localStorage.removeItem(k))""")
+        p.reload(wait_until='domcontentloaded')
+        tab(p,'journal')
+        p.locator('#journal-import').set_input_files(str(path))
+        p.wait_for_function("""() => Object.keys(localStorage).some(k=>k.startsWith('kq:journal:')&&JSON.parse(localStorage.getItem(k)).fieldbook?.question==='鎌倉の道を調べる')""")
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()=='鎌倉の道を調べる'
+        assert not errors,errors
+    finally:ctx.close()
+
+def protect_corrupt(browser):
+    ctx,p,errors=new_page(browser)
+    try:
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('保存テスト')
+        key=p.evaluate("() => Object.keys(localStorage).find(k=>k.startsWith('kq:journal:'))")
+        assert key
+        p.evaluate("(k)=>localStorage.setItem(k,'{broken')",key)
+        # Do not trigger old page beforeunload persistence when injecting corruption.
+        ctx.close()
+        ctx,p,errors=new_page(browser)
+        p.evaluate("(k)=>localStorage.setItem(k,'{broken')",key)
+        p.goto('about:blank') # old page persists, so inject in new document via init script instead.
+        ctx.add_init_script("if(location.origin.startsWith('http://127.0.0.1:'))localStorage.setItem("+json.dumps(key)+",' {broken');")
+        p.goto(base+'/index.html',wait_until='domcontentloaded')
+        assert p.locator('.recovery-panel').is_visible()
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('新しい入力')
+        assert p.evaluate("(k)=>localStorage.getItem(k)",key)==' {broken'
+        raw=download(p,'recoveryExport')
+        assert raw.read_text()==' {broken'
+        assert not errors,errors
+    finally:ctx.close()
+
+def history_quiz(browser):
+    ctx,p,errors=new_page(browser)
+    try:
+        mode(p,'history')
+        assert p.locator('.history-event').count()==8
+        for eid in ['h1192','h1252','h1333','h1902']:
+            click(p,'historyPick','[data-id="'+eid+'"]')
+        click(p,'historyCheck')
+        assert '正しい順番' in p.locator('#history-feedback').text_content()
+        click(p,'historyUse','[data-id="buddha"]')
+        assert p.locator('#field-question').input_value()
+        tab(p,'explore')
+        click(p,'quizOpen')
+        click(p,'quizLevel','[data-level="easy"]')
+        click(p,'quizAnswer','[data-choice="0"]')
+        click(p,'quizNext')
+        assert p.locator('[data-action="quizAnswer"]').count()==4
+        assert not errors,errors
+    finally:ctx.close()
+
+def pdf_pages(browser,filename,expected):
+    ctx=browser.new_context(viewport={'width':1440,'height':900})
+    ctx.route('**/*',route_local)
+    p=ctx.new_page()
+    try:
+        p.goto(base+'/docs/'+filename+'.html',wait_until='load')
+        p.evaluate('document.fonts.ready')
+        assert p.locator('section.page').count()==expected
+        path=OUT/(filename+'.pdf')
+        p.pdf(path=str(path),prefer_css_page_size=True,print_background=True)
+        meta=subprocess.check_output(['pdfinfo',str(path)],text=True)
+        pages=int(re.search(r'^Pages:\s+(\d+)',meta,re.M).group(1))
+        print(filename,'PDF pages:',pages,flush=True)
+        subprocess.run(['pdftoppm','-r','110','-png',str(path),str(OUT/filename)],check=True)
+        assert pages==expected,(filename,pages,expected)
+        # All PDF pages should have extractable text; visual review remains separate.
+        for i in range(1,pages+1):
+            content=subprocess.check_output(['pdftotext','-f',str(i),'-l',str(i),str(path),'-'],text=True)
+            assert content.strip('\x0c \n\t'),(filename,i,'blank page')
+    finally:ctx.close()
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True)
+    try:
+        for width in [320,390,768,1024,1440]:
+            case(f'{width}px viewport',lambda width=width:widths(browser,width))
+        case('learning record + export/import',lambda:record_roundtrip(browser))
+        case('corrupt journal protection',lambda:protect_corrupt(browser))
+        case('timeline + quiz',lambda:history_quiz(browser))
+        case('mini pack PDF (6 pages)',lambda:pdf_pages(browser,'mini-pack-draft',6))
+        case('teacher pack PDF (14 pages)',lambda:pdf_pages(browser,'teacher-pack-draft',14))
+    finally:browser.close()
+server.shutdown()
+(OUT/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+failed=[r for r in results if r['status']!='pass']
+print(f'Browser/print QA: {len(results)-len(failed)}/{len(results)} passed',flush=True)
+raise SystemExit(1 if failed else 0)

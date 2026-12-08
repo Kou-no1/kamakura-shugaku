@@ -266,3 +266,34 @@
  .observation-source a{color:black}
  .observation-journal .journal-entry{break-inside:avoid}
 }
+
+/* Phase 7 — small-screen inputs, no unnecessary horizontal document scrolling. */
+@media screen and (max-width:900px){
+ .intro{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .intro .team{display:flex;gap:8px;align-items:center}
+ .intro .team input{font-size:16px;width:min(180px,48vw);min-height:40px}
+ .intro .team .avatar-swatch{display:none}
+ .intro>div:first-child{min-width:0}
+ .section-panel,.map-panel,.sidebar,.side-card{min-width:0}
+ .section-heading .modal-actions,.section-heading .field-actions{flex-wrap:wrap;max-width:100%}
+}
+@media screen and (max-width:560px){
+ .topbar .nav-btn{min-height:56px;overflow-wrap:anywhere}
+ .intro .team{width:100%}
+ .intro .team>div:last-child{display:flex;align-items:center;gap:10px}
+ .intro .team input{width:min(180px,52vw)}
+ .schedule-table tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .schedule-table td{min-width:0}
+ .schedule-table input[type=time],.schedule-table input[type=number],.schedule-table td:nth-child(5) input,.schedule-table td:last-child input{min-width:0;max-width:100%;width:100%}
+ .schedule-table select{min-width:0;max-width:100%}
+ .map-heading-start,.travel-bar,.path-note{min-width:0;flex-wrap:wrap}
+ .map-link-actions{flex-wrap:wrap}
+ .field-entry textarea,.observation-field textarea{font-size:16px}
+}
+@media screen and (max-width:360px){
+ .shell{padding-left:8px;padding-right:8px}
+ .section-panel{padding:12px}
+ .observation-picker{grid-template-columns:minmax(0,1fr)}
+ .spot-grid{grid-template-columns:minmax(0,1fr)}
+ .schedule-table tr{padding:9px;gap:6px}
+}

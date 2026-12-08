@@ -22,3 +22,25 @@ jobs:
       - name: Confirm teacher package is generated from the same source
         run: |
           node -e "require('./src/history.js'); require('./src/teacher.js'); const fs=require('node:fs'); require('node:assert/strict').equal(KQTeacher.packHTML(),fs.readFileSync('docs/teacher-pack-draft.html','utf8'));"
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium test runtime and Japanese fonts
+        run: |
+          python3 -m pip install --user playwright==1.51.1
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk poppler-utils
+      - name: Run headless browser and A4 print QA
+        run: python3 scripts/browser_qa.py
+      - name: Archive screenshots, rendered PDF pages and QA results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-print-qa
+          path: qa-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
