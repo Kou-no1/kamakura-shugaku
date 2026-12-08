@@ -312,12 +312,58 @@ def dynamic_print(browser):
         assert not errors,errors
     finally:ctx.close()
 
+
+def legacy_upgrade(browser):
+    # The exact previous main HTML is fetched from the immutable commit in CI.
+    old=ROOT/'qa-artifacts'/'legacy-main.html'
+    assert old.is_file(),'Previous main fixture missing'
+    ctx=browser.new_context(viewport={'width':1280,'height':900},accept_downloads=True,reduced_motion='reduce')
+    ctx.route('**/*',route_local)
+    p=ctx.new_page()
+    p.set_default_timeout(12000)
+    errors=[]
+    p.on('pageerror',lambda exc:errors.append(str(exc)))
+    try:
+        p.goto(base+'/qa-artifacts/legacy-main.html',wait_until='domcontentloaded')
+        p.locator('.nav-btn').first.wait_for()
+        p.locator('#team-name').fill('旧版QA班')
+        tab(p,'schedule')
+        click(p,'scheduleAdd')
+        p.locator('[data-srow="0"][data-sfield="start"]').fill('09:10')
+        p.locator('[data-srow="0"][data-sfield="activity"]').fill('旧版の予定')
+        tab(p,'journal')
+        p.locator('#reflection').fill('旧版の振り返り')
+        keys=p.evaluate("() => Object.keys(localStorage).filter(k=>k.startsWith('kq:journal:'))")
+        assert len(keys)==1,keys
+        before=p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",keys[0])
+        assert before['team']=='旧版QA班'
+        assert before['reflection']=='旧版の振り返り'
+        assert before['schedule'][0]['activity']=='旧版の予定'
+        p.goto(base+'/index.html',wait_until='domcontentloaded')
+        tab(p,'journal')
+        assert p.locator('#reflection').input_value()=='旧版の振り返り'
+        assert p.locator('#team-name').input_value()=='旧版QA班'
+        tab(p,'schedule')
+        assert p.locator('[data-srow="0"][data-sfield="start"]').input_value()=='09:10'
+        assert p.locator('[data-srow="0"][data-sfield="activity"]').input_value()=='旧版の予定'
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('新版の問い')
+        after=p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",keys[0])
+        assert after['fieldbook']['question']=='新版の問い'
+        assert after['reflection']==before['reflection']
+        assert after['schedule']==before['schedule']
+        assert after['lessonHash']==before['lessonHash']
+        assert p.evaluate("() => Object.keys(localStorage).filter(k=>k.startsWith('kq:journal:'))")==keys
+        assert not errors,errors
+    finally:ctx.close()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
     try:
         for width in [320,390,768,1024,1440]:
             case(f'{width}px viewport',lambda width=width:widths(browser,width))
         case('learning record + export/import',lambda:record_roundtrip(browser))
+        case('upgrade from actual previous main journal',lambda:legacy_upgrade(browser))
         case('corrupt journal protection',lambda:protect_corrupt(browser))
         case('timeline + quiz',lambda:history_quiz(browser))
         case('keyboard and selected observation shortcuts',lambda:keyboard_cards(browser))
