@@ -357,6 +357,50 @@ def legacy_upgrade(browser):
         assert not errors,errors
     finally:ctx.close()
 
+
+def decorative_art(browser):
+    ctx,p,errors=new_page(browser,390,844)
+    try:
+        tab(p,'fieldbook')
+        p.locator('#field-question').fill('ART-QA-LEARNING-NOTE')
+        click(p,'teacher')
+        click(p,'artLibrary')
+        pack={'schema':'kamakura-art-pack/1','assets':[{'id':id,'kind':'decorative-ai','title':'QA image','width':1,'height':1,'data':test_png()} for id in ['hero','shrine','buddha','samurai','history','observation','planning','notebook']]}
+        p.locator('#art-import').set_input_files({'name':'qa-art.json','mimeType':'application/json','buffer':json.dumps(pack).encode()})
+        p.locator('.journey-art-library figure').first.wait_for()
+        assert p.locator('.journey-art-library figure').count()==8
+        path=download(p,'lessonHTML')
+        markup=path.read_text()
+        assert 'kamakura-art-pack/1' in markup
+        assert 'ART-QA-LEARNING-NOTE' not in markup
+        click(p,'close')
+        tab(p,'explore')
+        assert p.locator('.journey-home .journey-panorama img').count()==1
+        click(p,'artDiscover','[data-mode="places"]')
+        card=p.locator('.spot-card[data-id="daibutsu"]')
+        assert card.locator('.journey-spot img').count()==1
+        card.click()
+        assert p.locator('.journey-detail img').count()==1
+        click(p,'close')
+        mode(p,'missions')
+        assert p.locator('.inquiry-card[data-id="samurai"] .journey-theme img').count()==1
+        mode(p,'history')
+        assert p.locator('.history-hero .journey-section img').count()==1
+        mode(p,'observations')
+        assert p.locator('.observation-hero .journey-section img').count()==1
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()=='ART-QA-LEARNING-NOTE'
+        check_overflow(p,'decorated fieldbook')
+        assert not errors,errors
+        ctx.close()
+        ctx=browser.new_context(viewport={'width':390,'height':844},offline=True)
+        p=ctx.new_page()
+        p.goto(path.as_uri(),wait_until='domcontentloaded')
+        assert p.locator('.journey-home .journey-panorama img').count()==1
+        tab(p,'fieldbook')
+        assert p.locator('#field-question').input_value()==''
+    finally:ctx.close()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
     try:
@@ -368,6 +412,7 @@ with sync_playwright() as pw:
         case('timeline + quiz',lambda:history_quiz(browser))
         case('keyboard and selected observation shortcuts',lambda:keyboard_cards(browser))
         case('approved media and offline standalone export',lambda:visual_offline(browser))
+        case('decorative art import, screen coverage and offline export',lambda:decorative_art(browser))
         case('dynamic notebook and observation PDF',lambda:dynamic_print(browser))
         case('mini pack PDF (6 pages)',lambda:pdf_pages(browser,'mini-pack-draft',6))
         case('teacher pack PDF (14 pages)',lambda:pdf_pages(browser,'teacher-pack-draft',14))

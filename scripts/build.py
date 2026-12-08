@@ -14,7 +14,7 @@ quiz_module='const QUIZ_BANK = '+quiz_bank+';\n'+(root/'src/quiz.js').read_text(
 app=app.replace('// @QUIZ@', quiz_module)
 for marker, filename in [('// @LEARNING@', 'learning.js'), ('// @EXTRAS@', 'extras.js')]:
     app=app.replace(marker, (root/'src'/filename).read_text())
-js=(root/'src/core.js').read_text()+'\n'+(root/'src/inquiry.js').read_text()+'\n'+(root/'src/history.js').read_text()+'\n'+(root/'src/observation.js').read_text()+'\n'+(root/'src/visuals.js').read_text()+'\n'+(root/'src/teacher.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
+js=(root/'src/core.js').read_text()+'\n'+(root/'src/inquiry.js').read_text()+'\n'+(root/'src/history.js').read_text()+'\n'+(root/'src/observation.js').read_text()+'\n'+(root/'src/visuals.js').read_text()+'\n'+(root/'src/art.js').read_text()+'\n'+(root/'src/teacher.js').read_text()+'\n'+(root/'src/schedule.js').read_text()+'\nglobalThis.KRDictionary='+readings+';\n'+(root/'src/ruby.js').read_text()+'\nconst KQTemplate='+template+';\n'+app
 data=json.dumps(lesson,ensure_ascii=False).replace('<','\\u003c')
 icon='data:image/svg+xml,'+urllib.parse.quote((root/'icon/favicon.svg').read_text(),safe='')
 head=f'''<!doctype html>
@@ -31,7 +31,9 @@ head=f'''<!doctype html>
 <link rel="apple-touch-icon" sizes="180x180" href="./icon/apple-touch-icon.png" data-external-icon>
 <link rel="manifest" href="./site.webmanifest" data-external-icon>
 <style>'''
-html=head+css+'''</style></head><body><template id="visual-data"></template><div id="app"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div><noscript>このサイトをつかうには JavaScript をゆうこうにしてください。</noscript><script id="lesson-data" type="application/json">'''+data+'''</script><script>'''+js+'''</script></body></html>'''
+art_file=root/'src/art-pack.json'
+art_data=__import__('html').escape(json.dumps(json.loads(art_file.read_text()),ensure_ascii=False,separators=(',',':')),quote=True) if art_file.exists() else ''
+html=head+css+'''</style></head><body><template id="visual-data"></template><template id="art-data">'''+art_data+'''</template><div id="app"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div><noscript>このサイトをつかうには JavaScript をゆうこうにしてください。</noscript><script id="lesson-data" type="application/json">'''+data+'''</script><script>'''+js+'''</script></body></html>'''
 (root/'dist').mkdir(exist_ok=True)
 (root/'dist/index.html').write_text(html)
 (root/'index.html').write_text(html)
