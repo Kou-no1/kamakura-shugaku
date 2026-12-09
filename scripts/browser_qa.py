@@ -589,7 +589,13 @@ def compare_lab(browser,width):
         click(p,'observationToggle','[data-id="daibutsu"]')
         p.locator('#observation-daibutsu-fact').fill('比較ラボ QA 観察')
         click(p,'compareOpen','[data-id="daibutsu"]')
-        assert p.locator('#compare-lab').is_visible()
+        assert not errors, f'Comparison navigation JavaScript error: {errors}'
+        try:
+            p.locator('#compare-lab').wait_for(state='visible',timeout=4000)
+        except Exception as exc:
+            p.screenshot(path=str(OUT/f'compare-navigation-failure-{width}.png'),full_page=True)
+            selected=p.locator('.discover-mode.selected').all_text_contents()
+            raise AssertionError(f'Comparison view did not render: selected={selected}, pageerrors={errors}') from exc
         assert p.locator('.lab-place').count()==2
         assert '比較ラボ QA 観察' in plain(p.locator('.lab-evidence').first)
         p.locator('#lab-same').fill('QA-COMMON-POINT')
