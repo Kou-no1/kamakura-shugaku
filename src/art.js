@@ -73,3 +73,27 @@ function outcomes(state){
 }
 root.KQJourney={entries,orderedPlaces,validOrder,movedOrder,draft,detailedDraft,outcomes};
 })(globalThis);
+
+/* v2.5: optional inquiry navigation, independent of journal data. */
+(function(root){
+'use strict';
+const courses=[
+{id:'first',title:'鎌倉の見どころを知る',goal:'場所の特徴を見て、気になることを見つけよう。',mode:'places',art:'shrine',preview:'大仏・お寺・海'},
+{id:'history',title:'武士と鎌倉の歴史を調べる',goal:'年表と史跡をつないで昔と今を比べよう。',mode:'history',art:'history',preview:'年表・史跡'},
+{id:'inquiry',title:'場所を比べて問いをつくる',goal:'自然・文化・暮らしから探究テーマを見つけよう。',mode:'missions',art:'samurai',preview:'比較 → 問い'},
+{id:'plan',title:'班の見学計画をつくる',goal:'行きたい場所を選び、訪問順と予定表を考えよう。',mode:'plan',art:'planning',preview:'見学先 → 予定表'},
+{id:'observe',title:'観察カードを用意する',goal:'現地で何を確かめるか決めよう。',mode:'observations',art:'observation',preview:'見る → 記録'},
+{id:'reflect',title:'旅の発見をまとめる',goal:'資料や観察を根拠に自分の考えをまとめよう。',mode:'fieldbook',art:'notebook',preview:'問い → 根拠 → 考え'}
+];
+const stages=[
+{id:'elementary34',label:'小学3・4年',recommend:['first','observe'],why:'身近な場所に注目する入門'},
+{id:'elementary56',label:'小学5・6年',recommend:['history','plan','observe'],why:'歴史と修学旅行の準備'},
+{id:'secondary',label:'中学生以上',recommend:['inquiry','history','reflect'],why:'資料を比較して考える発展'}
+];
+const course=id=>courses.find(c=>c.id===id)||null,stage=id=>stages.find(s=>s.id===id)||null;
+function read(v){if(!v||typeof v!=='object'||Array.isArray(v))return {stage:null,last:null};return {stage:stage(v.stage)?.id||null,last:course(v.last)?.id||null};}
+function chooseStage(v,id){return {...read(v),stage:stage(id)?.id||null};}
+function chooseCourse(v,id){return course(id)?{...read(v),last:id}:read(v);}
+function recommend(id){return (stage(id)?.recommend||['first','plan']).map(course);}
+root.KQStudyNav={courses,stages,course,stage,read,chooseStage,chooseCourse,recommend};
+})(globalThis);

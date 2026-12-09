@@ -554,6 +554,33 @@ def bundled_artwork(browser):
         p.screenshot(path=str(OUT/'art-real-home-1440.png'),full_page=True)
     finally:ctx.close()
 
+
+def study_navigation(browser,width):
+    ctx,p,errors=new_page(browser,width,900,no_art=True)
+    try:
+        assert p.locator('#study-nav-title').count()==1
+        click(p,'studyStage','[data-stage="elementary56"]')
+        assert p.locator('[data-stage="elementary56"]').get_attribute('aria-pressed')=='true'
+        assert p.locator('.study-course').first.get_attribute('data-course')=='history'
+        check_overflow(p,'study nav')
+        click(p,'studyCourse','[data-course="history"]')
+        assert p.locator('#history-timeline').is_visible()
+        tab(p,'explore')
+        click(p,'studyStage','[data-stage="secondary"]')
+        assert p.locator('.study-course').first.get_attribute('data-course')=='inquiry'
+        p.reload()
+        assert p.locator('[data-stage="secondary"]').get_attribute('aria-pressed')=='true'
+        click(p,'studyResume')
+        assert p.locator('#history-timeline').is_visible()
+        tab(p,'explore')
+        click(p,'studyFree')
+        assert p.locator('.study-course').count()==0
+        assert p.locator('[data-purpose="plan"]').count()==1
+        click(p,'studyCourse','[data-course="first"]')
+        assert p.locator('.discover-mode.selected').get_attribute('data-mode')=='places'
+        assert not errors,errors
+    finally:ctx.close()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
     try:
@@ -568,6 +595,8 @@ with sync_playwright() as pw:
         case('decorative art import, screen coverage and offline export',lambda:decorative_art(browser))
         for width,height in [(320,640),(375,667),(390,844),(768,1024),(1024,768),(1440,900)]:
             case(f'purpose CTA and plan outcome {width}x{height}',lambda width=width,height=height:purpose_cta(browser,width,height))
+        for width in [320,390,768,1440]:
+            case(f'study navigation and resume {width}px',lambda width=width:study_navigation(browser,width))
         case('reordered plan, reload and existing schedule preservation',lambda:reordered_plan_roundtrip(browser))
         case('compact plan draft and existing row preservation',lambda:compact_plan_draft(browser))
         case('CTA with art and failed image + before screenshot',lambda:cta_art_and_prior(browser))

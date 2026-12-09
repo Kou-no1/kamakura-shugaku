@@ -50,6 +50,36 @@ function journeyPreview(entry){
  const picture=KQArt.find(artPack,entry.art);
  return `<span class="journey-preview-wrap">${picture?artImage(picture,'journey-shortcut-picture','導入イメージ・AI生成'):''}<span class="journey-preview-text" aria-hidden="true" ${picture?'hidden':''}>${esc(entry.preview)}</span></span>`;
 }
+
+const studyNavKey='kq:study-nav:v1:'+initial.id;
+let studyNav=KQStudyNav.read(load(studyNavKey,null));
+function saveStudyNav(next){
+ studyNav=KQStudyNav.read(next);
+ try{localStorage.setItem(studyNavKey,JSON.stringify(studyNav));}catch{toast('学び方の設定はこの端末に保存できませんでした。');}
+}
+function studyCourseCard(c,i){
+ const pic=KQArt.find(artPack,c.art);
+ return `<button type="button" class="study-course" data-action="studyCourse" data-course="${esc(c.id)}">${pic?artImage(pic,'study-course-art','学習イメージ・AI生成'):`<span class="study-course-fallback">${esc(c.preview)}</span>`}<span class="study-course-body"><small>${i===0?'まずはここから':'次の学びに'}</small><b>${esc(c.title)}</b><span>${esc(c.goal)}</span><strong>学びをはじめる ${icon('arrow')}</strong></span></button>`;
+}
+function studyNavHTML(){
+ const stage=KQStudyNav.stage(studyNav.stage),last=KQStudyNav.course(studyNav.last);
+ return `<section class="study-nav no-print" aria-labelledby="study-nav-title"><div class="study-nav-head"><div><p class="eyebrow">MY LEARNING JOURNEY</p><h2 id="study-nav-title">何から学べばいい？</h2><p>学年に合わせて、おすすめを選ぼう。学年は目安だよ。</p></div>${last?`<button type="button" class="btn study-resume" data-action="studyResume">前回開いた学びへ：${esc(last.title)} ${icon('arrow')}</button>`:''}</div><div class="study-stages" role="group" aria-label="学年を選ぶ">${KQStudyNav.stages.map(s=>`<button type="button" class="study-stage" data-action="studyStage" data-stage="${s.id}" aria-pressed="${studyNav.stage===s.id}">${esc(s.label)}</button>`).join('')}<button type="button" class="study-stage" data-action="studyFree">学年を選ばず学ぶ</button></div>${stage?`<p class="study-why">${esc(stage.label)}向けのおすすめ（${esc(stage.why)}）。ほかの学年も自由に選べます。</p><div class="study-courses">${KQStudyNav.recommend(stage.id).map(studyCourseCard).join('')}</div>`:`<button type="button" class="study-unsure" data-action="studyCourse" data-course="first">学年・単元がわからないときは、見どころから調べる ${icon('arrow')}</button>`}<p class="study-foot">学校の学習順は異なります。正式な単元配当ではなく、鎌倉探究のおすすめです。</p></section>`;
+}
+function openStudyCourse(c){
+ if(!c)return;
+ saveStudyNav(KQStudyNav.chooseCourse(studyNav,c.id));
+ if(c.mode==='plan'){plannerModal();return;}
+ if(c.mode==='fieldbook'){tab='fieldbook';render();document.querySelector('.nav-btn.active')?.focus();return;}
+ tab='discover';discoverMode=c.mode;activeMission=null;filter='all';query='';render();document.querySelector('.discover-mode.selected')?.focus();
+}
+function handleStudyNavAction(action,b){
+ if(action==='studyStage'){saveStudyNav(KQStudyNav.chooseStage(studyNav,b.dataset.stage));render();document.querySelector('.study-stage[aria-pressed="true"]')?.focus();return true;}
+ if(action==='studyFree'){saveStudyNav(KQStudyNav.chooseStage(studyNav,null));render();document.querySelector('.journey-shortcut')?.focus();return true;}
+ if(action==='studyResume'){openStudyCourse(KQStudyNav.course(studyNav.last));return true;}
+ if(action==='studyCourse'){openStudyCourse(KQStudyNav.course(b.dataset.course));return true;}
+ return false;
+}
+
 function travelBanner(){
  const asset=KQArt.forTab(artPack,tab);
  if(tab!=='explore')return asset?`<section class="journey-banner journey-sub no-print" aria-label="学習イメージ"><div class="journey-banner-image">${artImage(asset,'journey-panorama','学習イメージ・AI生成',false)}</div></section>`:'';
@@ -61,7 +91,7 @@ function travelBanner(){
    <span class="journey-primary-description">行きたい場所を決めて、班の予定表や観察カードを用意しよう。</span>
    <span class="journey-primary-meta"><span>${count.schedule?'予定表 '+count.schedule+'行':count.plan?'追加した場所 '+count.plan+'か所':'登録・購入なしで始められる'}</span>${icon('arrow')}</span>
   </button>${asset?`<div class="journey-banner-image">${artImage(asset,'journey-panorama','旅のイメージ画・AI生成（地図ではありません）',true)}</div>`:''}
- </div><div class="journey-choices-heading"><h2>やりたいことから始めよう</h2><p>好きな順番で学べるよ。</p></div>
+ </div>${studyNavHTML()}<div class="journey-choices-heading"><h2>やりたいことから始めよう</h2><p>好きな順番で学べるよ。</p></div>
  <div class="journey-shortcuts">${KQJourney.entries.map(entry=>`<button type="button" class="journey-shortcut" data-action="${entry.id==='fieldbook'?'journeyFieldbook':'artDiscover'}" data-mode="${entry.id}">${journeyPreview(entry)}<span class="journey-shortcut-text"><b>${esc(entry.title)}</b><small>${esc(entry.description)}</small><span class="journey-card-open">${icon('arrow')} 開く</span></span></button>`).join('')}</div>
  <a class="journey-map-link" href="#map-stage">地図を見ながら冒険する ${icon('arrow')}</a>
  </section>`;
@@ -488,7 +518,7 @@ function teacherGuide(){
 // @EXTRAS@
 document.addEventListener('error',e=>{const img=e.target;if(!img?.matches?.('.journey-art img'))return;const art=img.closest('.journey-art');if(art){art.hidden=true;const fallback=art.closest('.journey-preview-wrap')?.querySelector('.journey-preview-text');if(fallback)fallback.hidden=false;}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action;if(busy&&!['close','zoom','center'].includes(a)){toast('キャラクターが移動しています。少し待ってね。');return;}
-if(handlePlanAction(a,b)||handleArtAction(a,b)||handleObservationAction(a,b)||handleVisualAction(a,b)||handleMediaAction(a,b)||handleHistoryAction(a,b)||handleInquiryAction(a,b)||handleQuizAction(a,b)||handleLearningAction(a,b)||handleExtraAction(a,b))return;
+if(handleStudyNavAction(a,b)||handlePlanAction(a,b)||handleArtAction(a,b)||handleObservationAction(a,b)||handleVisualAction(a,b)||handleMediaAction(a,b)||handleHistoryAction(a,b)||handleInquiryAction(a,b)||handleQuizAction(a,b)||handleLearningAction(a,b)||handleExtraAction(a,b))return;
 if(a==='fieldbookPrint'){tab='fieldbook';render();window.print();}else if(a==='recoveryExport'){if(recoveryKey===stateKey&&recoveryRaw!==null)download('kamakura-journal-recovery.txt',recoveryRaw,'text/plain;charset=utf-8');}else if(a==='teacherGuide')teacherGuide();else if(a==='close')closeModal();else if(a==='tab'){tab=b.dataset.tab;render();document.querySelector('.nav-btn.active')?.focus();}else if(a==='help')helpModal();else if(a==='sources')sourcesModal();else if(a==='spot')spotModal(b.dataset.id);else if(a==='mapmode'){mapMode=b.dataset.mode;tileFailed=false;render();}else if(a==='zoom'){zoom=Math.max(1,Math.min(3.5,zoom+Number(b.dataset.delta)*.5));if(zoom===1)center={x:600,y:365};updateView();}else if(a==='center'){const p=place(state.position);center=project(p.lat,p.lng);zoom=Math.max(zoom,1.75);updateView();}else if(a==='move')inquiryForm(b.dataset.id);else if(a==='train')trainModal();else if(a==='railDestination')inquiryForm(b.dataset.id,'train');else if(a==='direction')direction(b.dataset.dir);else if(a==='teacher')teacherModal();else if(a==='teacherTab')teacherModal(b.dataset.view);else if(a==='filter'){filter=b.dataset.value;render();}else if(a==='addPlan'){if(!state.plan.includes(b.dataset.id))state.plan.push(b.dataset.id);persist();toast('見学プランに追加しました。');}else if(a==='planner')plannerModal();else if(a==='planRemove'){state.plan.splice(Number(b.dataset.index),1);persist();plannerModal();}else if(a==='planUp'){const i=Number(b.dataset.index);[state.plan[i-1],state.plan[i]]=[state.plan[i],state.plan[i-1]];persist();plannerModal();}else if(a==='totals')totalsModal();else if(a==='revise'){const i=Number(b.dataset.index),l=state.legs[i];inquiryForm(l.to,l.mode,i);}else if(a==='reviewLeg')showReview(b.closest('form'));else if(a==='hint'){const level=Number(b.dataset.level),train=b.dataset.mode==='train';const hints=train?['平日と土休日、乗る方向、出発する駅を先に確かめよう。','駅に着く時刻に、切符購入の時間を足してみよう。その後に発車する電車を探そう。','同じ電車の発車と到着の欄を見よう。駅に着いてからの全体の時間には、購入・待ち時間も含まれているかな？']:['地図の縮尺や道の長さを手がかりにしよう。直線距離と歩く道の長さは同じかな？','歩く速さを班で仮定して、距離からかかる時間を考えてみよう。信号や混雑の時間も必要かな？','出発時刻から到着時刻までの差と、計算した移動時間を比べよう。資料を変えると予想は変わるかな？'];const div=document.createElement('div');div.className='question';div.innerHTML='<small>ヒント '+level+'</small><p>'+esc(hints[level-1])+'</p>';$('#inquiry-hints').append(div);b.dataset.level=String(level+1);if(level>=3){b.disabled=true;b.textContent='3つのヒントを見たよ';}else b.textContent='次のヒントを見る';}else if(a==='journalExport'){download('kamakura-journal-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(state,null,2));toast('提出用の記録を書き出しました。');}else if(a==='lessonJSON'){download('kamakura-quest-lesson.json',JSON.stringify(lesson,null,2));}else if(a==='lessonHTML')exportHTML();else if(a==='photoRemove'){const next=JSON.parse(JSON.stringify(lesson)),p=next.places.find(x=>x.id===b.dataset.id);if(p){if(!KQMedia.remove(p,Number(b.dataset.index)))return;saveLesson(next,false);teacherModal('content',p.id);}}else if(a==='print'){tab='journal';render();window.print();}else if(a==='reset'){openModal('旅をはじめ直す',`<p>この端末の見学・移動・メモを消して、出発地点へ戻ります。必要な記録は先に書き出してください。</p><div class="modal-actions">${button('journalExport','先に記録を書き出す')}${button('resetConfirmed','記録を消してはじめ直す','danger')}</div>`);}else if(a==='resetConfirmed'){if(recoveryKey===stateKey){recoveryKey=null;recoveryRaw=null;}state=newState();persist();closeModal();tab='explore';zoom=1;render();toast('新しい旅がはじまりました。');}else if(a==='restoreLesson'){openModal('標準教材に戻す',`<p>この端末の先生の編集を標準教材に戻します。編集した教材を残すには、先に教材HTMLを書き出してください。</p><div class="modal-actions">${button('lessonHTML','先に教材HTMLを書き出す')}${button('restoreConfirmed','標準教材に戻す','danger')}</div>`);}else if(a==='restoreConfirmed'){saveLesson(JSON.parse(JSON.stringify(initial)),true);closeModal();toast('標準教材に戻しました。');}
 });
 document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const fd=new FormData(f);try{
