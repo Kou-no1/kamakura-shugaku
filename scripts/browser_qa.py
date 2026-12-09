@@ -591,13 +591,13 @@ def compare_lab(browser,width):
         click(p,'compareOpen','[data-id="daibutsu"]')
         assert p.locator('#compare-lab').is_visible()
         assert p.locator('.lab-place').count()==2
-        assert '比較ラボ QA 観察' in p.locator('.lab-evidence').first.inner_text()
-        p.locator('#lab-same').fill('比較ラボ QA 共通点')
+        assert '比較ラボ QA 観察' in plain(p.locator('.lab-evidence').first)
+        p.locator('#lab-same').fill('QA-COMMON-POINT')
         p.locator('#lab-evidence').fill('比較ラボ QA 根拠')
         click(p,'comparePreset','[data-a="hachiman"][data-b="kencho"]')
         assert p.locator('#lab-same').input_value()==''
         click(p,'comparePreset','[data-a="daibutsu"][data-b="hasedera"]')
-        assert p.locator('#lab-same').input_value()=='比較ラボ QA 共通点'
+        assert p.locator('#lab-same').input_value()=='QA-COMMON-POINT'
         check_overflow(p,'compare lab')
         p.screenshot(path=str(OUT/f'compare-lab-{width}.png'),full_page=True)
         p.reload()
@@ -605,17 +605,17 @@ def compare_lab(browser,width):
         click(p,'comparePreset','[data-a="daibutsu"][data-b="hasedera"]')
         assert p.locator('#lab-evidence').input_value()=='比較ラボ QA 根拠'
         record=json.loads(download(p,'journalExport').read_text(encoding='utf-8'))
-        assert record['comparisonBook']['daibutsu|hasedera']['same']=='比較ラボ QA 共通点'
+        assert record['comparisonBook']['daibutsu|hasedera']['same']=='QA-COMMON-POINT'
         assert record['observationBook']['notes']['daibutsu']['fact']=='比較ラボ QA 観察'
         if width==1440:
             p.emulate_media(media='print')
             out=OUT/'compare-lab-print.pdf'
             p.pdf(path=str(out),format='A4',print_background=True)
             txt=subprocess.check_output(['pdftotext',str(out),'-'],text=True)
-            assert '比較ラボ QA 共通点' in txt.replace('\n',' ')
+            assert 'QA-COMMON-POINT' in txt.replace('\n',' ')
             p.emulate_media(media='screen')
         tab(p,'journal')
-        assert '比較ラボ QA 共通点' in p.locator('#journal').inner_text()
+        assert 'QA-COMMON-POINT' in plain(p.locator('#journal'))
         assert not errors,errors
     finally:ctx.close()
 
