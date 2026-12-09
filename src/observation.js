@@ -137,3 +137,43 @@ function forPlace(p){
 function progress(note){return fields.filter(f=>typeof note?.[f.id]==='string'&&note[f.id].trim()).length;}
 root.KQObservation={prompts,fields,limit,maxPlaces,empty,valid,selection,planned,forPlace,progress};
 })(globalThis);
+
+/* Comparison notebook: original inquiry prompts, not claims about sites or current access. */
+(function(root){
+'use strict';
+const presets=[
+ {ids:['hachiman','kencho'],title:'神社とお寺',question:'案内図で門・参道・建物の並びを比べよう。役割の違いは資料で確かめられるかな？',art:'shrine'},
+ {ids:['daibutsu','hasedera'],title:'仏像と祈り',question:'像の姿や材料、建物との関係を資料から比べよう。',art:'buddha'},
+ {ids:['genjiyama','kewaizaka'],title:'山と昔の道',question:'地図や資料で山と道の形を比べ、昔の移動を考えよう。',art:'terrain'},
+ {ids:['yuiga','island'],title:'海岸と島',question:'海岸線・坂・人の暮らしを地図や資料から比べよう。',art:'coast'},
+ {ids:['kamakura','koshigoe'],title:'駅と暮らし',question:'駅周辺の道路と線路の関係を地図で比べよう。',art:'rail'},
+ {ids:['meigetsu','hokoku'],title:'庭と建物',question:'公開されている写真や案内図で庭・植物・建物の関係を比べよう。',art:'shrine'},
+ {ids:['kita','hase'],title:'駅から見学先へ',question:'駅と見学先の位置や移動の条件を地図で比べよう。',art:'rail'},
+ {ids:['gokuraku','kokomae'],title:'観光と生活道路',question:'安全に配慮し、資料を使って人の通行や周囲の道を比べよう。',art:'community'},
+ {ids:['inamura','shichiri'],title:'海沿いの地形',question:'地図や資料で海岸と線路の向き、周囲の土地の形を比べよう。',art:'coast'},
+ {ids:['enoshima','enosui'],title:'交通と見学施設',question:'駅と見学施設の位置、集合場所の確認方法を比べよう。',art:'rail'},
+ {ids:['zeniarai','komachi'],title:'まちと人の目的',question:'訪れる人の目的や場所の使い方を、案内や資料で比べよう。',art:'community'},
+ {ids:['kewaizaka','daibutsu-pass'],title:'二つの切通',question:'資料の写真や地図で坂・道幅・周囲の地形を比べよう。立入禁止の場所には入らない。',art:'terrain'}
+];
+const fields=[
+ {id:'same',label:'同じところ',prompt:'二つの場所に共通することは？'},
+ {id:'different',label:'違うところ',prompt:'見たことや資料から、どんな違いに気づいた？'},
+ {id:'evidence',label:'考えの根拠',prompt:'どの案内図・資料・観察をもとに考えた？'},
+ {id:'next',label:'次に調べたいこと',prompt:'まだわからないことは？'}
+];
+const limit=1000,maxPairs=60;
+const goodId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)&&!['constructor','prototype','__proto__'].includes(id);
+function key(ids){return Array.isArray(ids)&&ids.length===2&&ids.every(goodId)&&ids[0]!==ids[1]?[...ids].sort().join('|'):null;}
+function available(lesson){const ids=new Set(lesson.places.map(p=>p.id));return presets.filter(p=>p.ids.every(id=>ids.has(id)));}
+function normalize(lesson,ids){const allowed=new Set(lesson.places.map(p=>p.id));return Array.isArray(ids)?[...new Set(ids.filter(id=>goodId(id)&&allowed.has(id)))].slice(0,2):[];}
+function select(lesson,current,id){const ids=normalize(lesson,current);if(!normalize(lesson,[id]).length)return ids;if(ids.includes(id))return ids.filter(x=>x!==id);if(ids.length===2)return [ids[0],id];return [...ids,id];}
+function valid(book){
+ if(book===undefined)return true;
+ if(!book||typeof book!=='object'||Array.isArray(book)||Object.keys(book).length>maxPairs)return false;
+ return Object.entries(book).every(([k,n])=>k===key(k.split('|'))&&n&&typeof n==='object'&&!Array.isArray(n)&&Object.entries(n).every(([f,v])=>fields.some(x=>x.id===f)&&typeof v==='string'&&v.length<=limit));
+}
+function progress(n){return fields.filter(f=>typeof n?.[f.id]==='string'&&n[f.id].trim()).length;}
+function record(book,ids){const k=key(ids);return k&&Object.prototype.hasOwnProperty.call(book||{},k)?book[k]:{};}
+function question(ids){const k=key(ids);return presets.find(p=>key(p.ids)===k)?.question||'二つの場所の特徴を、案内や資料で同じ視点から比べよう。';}
+root.KQCompare={presets,fields,limit,maxPairs,key,available,normalize,select,valid,progress,record,question};
+})(globalThis);
