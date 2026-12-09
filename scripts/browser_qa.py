@@ -369,7 +369,9 @@ def decorative_art(browser):
         click(p,'artLibrary')
         pack={'schema':'kamakura-art-pack/1','assets':[{'id':id,'kind':'decorative-ai','title':'QA image','width':1,'height':1,'data':test_png()} for id in ['hero','shrine','buddha','samurai','history','observation','planning','notebook']]}
         p.locator('#art-import').set_input_files({'name':'qa-art.json','mimeType':'application/json','buffer':json.dumps(pack).encode()})
-        p.locator('.journey-art-library figure').first.wait_for()
+        # Bundled illustrations are already present before async import/confirmation.
+        # Wait for the actual replacement, not merely for the first figure.
+        p.wait_for_function("document.querySelectorAll('.journey-art-library figure').length === 8")
         assert p.locator('.journey-art-library figure').count()==8
         path=download(p,'lessonHTML')
         markup=path.read_text()
