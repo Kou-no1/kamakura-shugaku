@@ -587,8 +587,18 @@ def compare_lab(browser,width):
     try:
         mode(p,'observations')
         click(p,'observationToggle','[data-id="daibutsu"]')
-        p.locator('#observation-daibutsu-fact').fill('比較ラボ QA 観察')
-        click(p,'compareOpen','[data-id="daibutsu"]')
+        fact=p.locator('#observation-daibutsu-fact')
+        fact.fill('比較ラボ QA 観察')
+        # A real pointer press must not insert a reading preview and shift its target.
+        target=act(p,'compareOpen','[data-id="daibutsu"]')
+        target.scroll_into_view_if_needed()
+        rect=target.bounding_box()
+        assert rect is not None
+        x,y=rect['x']+rect['width']/2,rect['y']+rect['height']/2
+        p.mouse.move(x,y)
+        p.mouse.down()
+        assert not p.locator('#observation-daibutsu-fact + .reading-preview').count(), 'preview shifted layout before click'
+        p.mouse.up()
         assert not errors, f'Comparison navigation JavaScript error: {errors}'
         try:
             p.locator('#compare-lab').wait_for(state='visible',timeout=4000)
