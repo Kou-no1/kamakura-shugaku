@@ -573,6 +573,13 @@ def study_navigation(browser,width):
         click(p,'studyResume')
         assert p.locator('#history-timeline').is_visible()
         tab(p,'explore')
+        click(p,'studyCourse','[data-course="compare"]')
+        assert p.locator('#compare-lab').is_visible()
+        tab(p,'explore')
+        p.reload()
+        click(p,'studyResume')
+        assert p.locator('#compare-lab').is_visible()
+        tab(p,'explore')
         click(p,'studyFree')
         assert p.locator('.study-course').count()==0
         assert p.locator('[data-purpose="plan"]').count()==1

@@ -436,6 +436,7 @@
 .study-unsure{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:48px;margin-top:8px;padding:9px 12px;font-weight:700}
 .study-why,.study-foot{font-size:.9em;margin:10px 0 5px}
 .study-courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+@media(min-width:1000px){.study-courses:has(.study-course:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));}}
 .study-course{display:flex;flex-direction:column;overflow:hidden;min-height:112px;padding:0}
 .study-course:first-child{border:2px solid #285344}
 .study-course-art{display:block;position:relative;width:100%;height:88px;overflow:hidden}
