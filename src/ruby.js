@@ -12,6 +12,40 @@ for(const option of container.querySelectorAll('option')){if(option.dataset.ruby
 for(const input of container.querySelectorAll('input[placeholder],textarea[placeholder]')){if(input.dataset.rubyPlaceholder!==undefined)continue;input.dataset.rubyPlaceholder=input.getAttribute('placeholder');input.setAttribute('placeholder',reading(input.dataset.rubyPlaceholder));}
 }
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;observer?.disconnect();for(const id of ['app','modal-root','toast']){const el=document.getElementById(id);if(el)decorate(el);}observer?.observe(document.body,{childList:true,subtree:true,characterData:true});});}
-let observer;function install(){if(!root.document)return;observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,characterData:true});schedule();document.addEventListener('blur',event=>{const input=event.target;if(!input.matches?.('input[type="text"],input:not([type]),textarea')||input.closest('[data-no-ruby]'))return;const text=input.value;if(!kanji.test(text))return;let preview=input.nextElementSibling;if(!preview?.classList.contains('reading-preview')){preview=document.createElement('div');preview.className='reading-preview';input.after(preview);}preview.innerHTML=html(text);},true);}
+// A reading preview must not shift a button between pointerdown and click.
+let observer;
+function install(){
+ if(!root.document)return;
+ observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,characterData:true});schedule();
+ let pointerActive=false,releaseTimer=null;
+ const pending=new Set();
+ function preview(input){
+  if(!input.isConnected||document.activeElement===input)return;
+  const text=input.value;
+  let el=input.nextElementSibling;
+  if(!kanji.test(text)){if(el?.classList.contains('reading-preview'))el.remove();return;}
+  if(!el?.classList.contains('reading-preview')){el=document.createElement('div');el.className='reading-preview';input.after(el);}
+  el.innerHTML=html(text);
+ }
+ function flush(){
+  pointerActive=false;clearTimeout(releaseTimer);releaseTimer=null;
+  for(const input of pending)preview(input);pending.clear();
+ }
+ function release(delay){
+  clearTimeout(releaseTimer);releaseTimer=setTimeout(flush,delay);
+ }
+ document.addEventListener('pointerdown',()=>{clearTimeout(releaseTimer);pointerActive=true;},true);
+ // If there is no click (drag or release outside a target), still update the preview.
+ document.addEventListener('pointerup',()=>release(400),true);
+ document.addEventListener('pointercancel',()=>release(0),true);
+ // The capture listener schedules work AFTER the click handlers, never during the click.
+ document.addEventListener('click',()=>{if(pointerActive)release(0);},true);
+ root.addEventListener('blur',()=>{if(pointerActive)release(0);});
+ document.addEventListener('blur',event=>{
+  const input=event.target;
+  if(!input.matches?.('input[type="text"],input:not([type]),textarea')||input.closest('[data-no-ruby]'))return;
+  if(pointerActive)pending.add(input);else preview(input);
+ },true);
+}
 root.KR={segments,reading,html,decorate,install};
 })(globalThis);
